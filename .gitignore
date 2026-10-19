@@ -1,0 +1,38 @@
+node_modules
+.next
+.env*
+!.env.example
+.data
+playwright-report
+test-results
+*.tsbuildinfo
+
+# Local data, database sidecars and backups
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.dump
+*.backup
+backups/
+
+# Credentials and private signing keys
+.secrets/
+.credentials/
+credentials.json
+*service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.netrc
+
+# Generated output and workstation files
+coverage/
+*.log
+.vercel/
+.DS_Store
+Thumbs.db
