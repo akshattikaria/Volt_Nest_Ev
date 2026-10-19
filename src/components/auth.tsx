@@ -1,0 +1,185 @@
+'use client';
+import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { ArrowRight, Car, Leaf, PlugZap, ShieldCheck } from 'lucide-react';
+import { Button } from './ui/button';
+import { api, Feedback } from './actions';
+export function AuthForm({
+  mode,
+  register = false,
+  allowDemoAdmin = false,
+}: {
+  mode: string;
+  register?: boolean;
+  allowDemoAdmin?: boolean;
+}) {
+  const router = useRouter(),
+    params = useSearchParams();
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [message, setMessage] = useState('');
+  const next = params.get('next');
+  const destination = next?.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+  async function demo(role: string) {
+    setBusy(true);
+    setError('');
+    try {
+      await api('demo', { role });
+      router.push(
+        next ? destination : role === 'host' ? '/host' : role === 'admin' ? '/admin' : '/dashboard',
+      );
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="page grid max-w-5xl items-center gap-10 py-12 md:grid-cols-2">
+      <div>
+        <span className="eyebrow">A little more connected</span>
+        <h1 className="my-5 text-4xl font-semibold leading-tight">
+          Good energy.
+          <br />
+          <span className="text-teal-700">Better together.</span>
+        </h1>
+        <p className="max-w-sm text-sm leading-7 text-stone-500">
+          A charging space when you need one. A little extra income when you have one to share.
+        </p>
+        <div className="mt-8 inline-flex items-center gap-2 text-xs text-teal-800">
+          <Leaf size={16} />
+          Built for India, one neighbourhood at a time.
+        </div>
+      </div>
+      <section className="panel p-7">
+        <h2 className="text-2xl font-semibold">
+          {mode === 'demo'
+            ? 'Take VoltNest for a spin.'
+            : register
+              ? 'Find your place in the network.'
+              : 'Welcome back.'}
+        </h2>
+        <p className="my-4 text-xs leading-6 text-stone-500">
+          {mode === 'demo'
+            ? 'Choose a role to explore. Your demo workspace is private to this browser. Switch roles to manage the same bookings. No email or password needed.'
+            : 'One account lets you drive and host. Admin access is granted separately by an operator.'}
+        </p>
+        {mode === 'demo' ? (
+          <div className="space-y-3">
+            {[
+              [Car, 'driver', 'Continue as driver', 'Discover spaces and book a simulated charge.'],
+              [
+                PlugZap,
+                'host',
+                'Continue as host',
+                'Manage listings, requests, and charging sessions.',
+              ],
+              [
+                ShieldCheck,
+                'admin',
+                'Continue as administrator',
+                'Review listings and inspect simulated transactions.',
+              ],
+            ]
+              .filter(([, role]) => role !== 'admin' || allowDemoAdmin)
+              .map(([Icon, role, title, desc]) => {
+                const I = Icon as typeof Car;
+                return (
+                  <button
+                    key={String(role)}
+                    disabled={busy}
+                    onClick={() => void demo(String(role))}
+                    className="flex w-full items-center gap-4 rounded-xl border border-stone-200 p-4 text-left transition hover:border-teal-700 hover:bg-teal-50/40 disabled:opacity-50"
+                  >
+                    <span className="rounded-lg bg-[#edf3e6] p-3 text-teal-800">
+                      <I size={19} />
+                    </span>
+                    <span className="flex-1">
+                      <span className="block text-sm font-semibold">{String(title)}</span>
+                      <span className="mt-1 block text-[10px] leading-5 muted">{String(desc)}</span>
+                    </span>
+                    <ArrowRight size={15} />
+                  </button>
+                );
+              })}
+            <p className="pt-3 text-[10px] leading-5 muted">
+              Test data only. Your browser workspace is isolated from other visitors. Signing out
+              starts a fresh workspace next time. Administrator tools are restricted to private
+              development environments.
+            </p>
+          </div>
+        ) : (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              setError('');
+              const data = new FormData(e.currentTarget);
+              try {
+                const r = await api('auth', {
+                  email: data.get('email'),
+                  password: data.get('password'),
+                  name: data.get('name') ?? '',
+                  register,
+                });
+                setMessage(r.message);
+                if (!register) {
+                  router.push(destination);
+                  router.refresh();
+                }
+              } catch (err) {
+                setError((err as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="space-y-4"
+          >
+            {register && (
+              <label className="block">
+                Your name
+                <input
+                  name="name"
+                  minLength={2}
+                  maxLength={80}
+                  autoComplete="name"
+                  required
+                  className="mt-2"
+                />
+              </label>
+            )}
+            <label className="block">
+              Email
+              <input name="email" type="email" required autoComplete="email" className="mt-2" />
+            </label>
+            <label className="block">
+              Password
+              <input
+                name="password"
+                type="password"
+                minLength={10}
+                maxLength={128}
+                required
+                autoComplete={register ? 'new-password' : 'current-password'}
+                className="mt-2"
+              />
+            </label>
+            <Button disabled={busy} className="w-full">
+              {register ? 'Create account' : 'Sign in'}
+              <ArrowRight size={15} />
+            </Button>
+            <p className="text-xs muted">
+              {register ? 'Already have an account?' : 'New to VoltNest?'}{' '}
+              <Link href={register ? '/login' : '/register'} className="text-teal-700 underline">
+                {register ? 'Sign in' : 'Register'}
+              </Link>
+            </p>
+          </form>
+        )}
+        <Feedback error={error} message={message} />
+      </section>
+    </div>
+  );
+}

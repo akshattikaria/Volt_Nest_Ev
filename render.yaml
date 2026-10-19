@@ -1,0 +1,28 @@
+# Prepared only. Creating this file does not create a service or deploy anything.
+# Full demo preview: one Node process with ephemeral SQLite, not production storage.
+services:
+  - type: web
+    name: voltnest-demo
+    repo: https://github.com/akshattikaria/Volt_Nest_Ev
+    branch: main
+    runtime: node
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: bash scripts/start-cloud-preview.sh
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: 24.19.0
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_TELEMETRY_DISABLED
+        value: '1'
+      - key: APP_MODE
+        value: demo
+      - key: PUBLIC_DEMO
+        value: 'true'
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DEMO_DATA_DIR
+        value: /tmp/voltnest-demo

@@ -1,0 +1,195 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState } from 'react';
+import {
+  ArrowUpRight,
+  Bolt,
+  ChevronDown,
+  Compass,
+  LayoutDashboard,
+  Menu,
+  PlugZap,
+  ShieldCheck,
+  Ticket,
+  X,
+} from 'lucide-react';
+import { User } from '@/lib/domain';
+import { Button } from './ui/button';
+import { Toast } from './toast';
+export function Shell({
+  children,
+  user,
+  mode,
+  allowDemoAdmin = false,
+}: {
+  children: React.ReactNode;
+  user: User | null;
+  mode: string;
+  allowDemoAdmin?: boolean;
+}) {
+  const path = usePathname(),
+    router = useRouter();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="bg-teal-950 px-4 py-2 text-center text-[11px] tracking-wide text-teal-50">
+        <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-lime-300" />
+        {mode === 'demo'
+          ? 'A little preview of a greener journey. Fictional chargers. Simulated payments only.'
+          : 'Prelaunch · Join the waitlist. Real paid bookings are disabled.'}
+        <Link href="/how-it-works" className="ml-3 underline underline-offset-4">
+          How it works <ArrowUpRight size={11} className="inline" />
+        </Link>
+      </div>
+      <header className="relative z-30 border-b border-stone-200 bg-white">
+        <div className="mx-auto flex h-[82px] max-w-[1400px] items-center justify-between gap-5 px-5 md:px-11">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="VoltNest home">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-900 text-lime-200">
+              <PlugZap size={25} />
+            </span>
+            <span className="text-[25px] font-extrabold tracking-[-1.3px]">
+              volt<span className="text-teal-700">nest</span>
+              <span className="ml-1 align-top text-[10px] font-normal tracking-normal">beta</span>
+            </span>
+          </Link>
+          <nav
+            className="hidden items-center gap-8 text-[13px] font-semibold lg:flex"
+            aria-label="Main navigation"
+          >
+            <Link
+              className={path === '/explore' || path === '/' ? 'text-teal-800' : 'muted'}
+              href="/explore"
+            >
+              Find a charger
+            </Link>
+            <Link href="/how-it-works">How it works</Link>
+            <Link href="/host">Become a host</Link>
+            <Link href="/faq">FAQs</Link>
+          </nav>
+          <div className="flex items-center gap-3">
+            <span className="hidden items-center gap-1.5 text-[11px] text-stone-500 xl:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-teal-700" />
+              Made for India
+            </span>
+            <Button asChild variant="outline" className="hidden sm:inline-flex">
+              <Link href={user ? '/dashboard' : '/login'}>
+                {user ? (
+                  <>
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#e4edd9] text-xs">
+                      {user.name[0]}
+                    </span>
+                    {user.name}
+                    <ChevronDown size={14} />
+                  </>
+                ) : (
+                  'Explore the demo'
+                )}
+              </Link>
+            </Button>
+            <button
+              className="rounded-lg p-2 lg:hidden"
+              aria-label={open ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+        {open && (
+          <nav
+            className="absolute left-0 right-0 grid gap-1 border-b bg-white p-4 shadow-lg lg:hidden"
+            aria-label="Mobile menu"
+          >
+            {[
+              ['Find a charger', '/explore'],
+              ['My bookings', '/bookings'],
+              ['Host dashboard', '/host'],
+              ['Admin demo', '/admin'],
+              ['How it works', '/how-it-works'],
+              ['Join the waitlist', '/waitlist'],
+              [user ? 'Switch demo account' : 'Sign in', '/login'],
+            ]
+              .filter(([, href]) => href !== '/admin' || allowDemoAdmin || user?.role === 'admin')
+              .map(([name, href]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-4 py-3 hover:bg-stone-50"
+                >
+                  {name}
+                </Link>
+              ))}
+            {user && (
+              <button
+                onClick={async () => {
+                  await fetch('/api/logout', { method: 'POST', body: '{}' });
+                  setOpen(false);
+                  router.push('/');
+                  router.refresh();
+                }}
+                className="p-3 text-left"
+              >
+                Sign out
+              </button>
+            )}
+          </nav>
+        )}
+      </header>
+      <Toast />
+      <main className="min-h-[70vh]">{children}</main>
+      <footer className="border-t border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-[1400px] flex-col justify-between gap-5 px-6 py-8 text-xs text-stone-500 md:flex-row md:px-11">
+          <div>
+            <span className="font-bold text-teal-900">voltnest</span>
+            <span className="mx-3">/</span>Good energy. Shared.
+            <p className="mt-2 max-w-lg text-[11px] leading-relaxed">
+              A marketplace connecting drivers with independent hosts. Hosts provide and operate the
+              charging facilities. All demo locations are fictional.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-5">
+            <Link href="/waitlist">Join the waitlist</Link>
+            <Link href="/privacy">Privacy & safety</Link>
+            <Link href="/faq">Help & FAQs</Link>
+            <span>© {new Date().getFullYear()} VoltNest</span>
+          </div>
+        </div>
+      </footer>
+      <nav
+        className="fixed bottom-0 left-0 right-0 z-40 flex justify-around border-t border-stone-200 bg-white px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 md:hidden"
+        aria-label="Bottom navigation"
+      >
+        {[
+          [Compass, 'Explore', '/explore'],
+          [Ticket, 'Bookings', '/bookings'],
+          [Bolt, 'Host', '/host'],
+          [LayoutDashboard, 'Account', '/dashboard'],
+        ].map(([Icon, label, href]) => {
+          const I = Icon as typeof Compass;
+          return (
+            <Link
+              key={String(href)}
+              href={String(href)}
+              className={`flex min-w-16 flex-col items-center gap-1 rounded-lg p-1 text-[10px] ${path.startsWith(String(href)) ? 'text-teal-800' : 'text-stone-500'}`}
+            >
+              <I size={20} />
+              {String(label)}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
+  );
+}
+export function TrustNote() {
+  return (
+    <div className="flex items-start gap-2 text-xs leading-relaxed text-stone-500">
+      <ShieldCheck size={16} className="mt-0.5 shrink-0 text-teal-700" />
+      Host-declared specifications. A reservation holds time, not a guaranteed amount of energy.
+      Confirm compatibility with your vehicle.
+    </div>
+  );
+}

@@ -1,0 +1,5 @@
+-- Intentionally empty. Never seed fictional chargers or demo identities into production.
+-- Local fictional data is in src/lib/fixtures.ts and isolated SQLite workspaces.
+-- To grant a real administrator, an authorized project operator can run:
+-- update public.profiles set is_admin=true where id='<VERIFIED_AUTH_USER_UUID>';
+-- Users cannot set is_admin via the API, user metadata, or an RLS write policy.
