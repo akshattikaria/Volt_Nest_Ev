@@ -70,8 +70,13 @@ test('complete deposit, balance, host check-in and session receipt', async ({ pa
   await page.getByRole('button', { name: 'Complete charging session' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Good energy, all done.' })).toBeVisible();
-  await expect(page.getByText('₹200', { exact: true })).toBeVisible();
-  await expect(page.getByText('₹0', { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByText('host earning', { exact: true })
+      .locator('..')
+      .getByText('₹200', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('commission', { exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: 'Transaction receipt' }).click();
   await expect(page.getByText('Simulated transaction receipt', { exact: true })).toBeVisible();
   await role(page, 'driver', bookingPath);

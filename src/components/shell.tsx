@@ -83,8 +83,12 @@ export function Shell({
                     {user.name}
                     <ChevronDown size={14} />
                   </>
+                ) : mode === 'demo' ? (
+                  'Explore the demo'
+                ) : mode === 'preview' ? (
+                  'Coming soon'
                 ) : (
-                  mode === 'demo' ? 'Explore the demo' : mode === 'preview' ? 'Coming soon' : 'Sign in'
+                  'Sign in'
                 )}
               </a>
             </Button>
@@ -105,12 +109,17 @@ export function Shell({
           >
             {[
               ['Find a charger', '/explore'],
-              ...(mode === 'demo' ? [['My bookings', '/bookings']] : [['Charging guides', '/guides']]),
+              ...(mode === 'demo'
+                ? [['My bookings', '/bookings']]
+                : [['Charging guides', '/guides']]),
               ['Host dashboard', '/host'],
               [mode === 'demo' ? 'Admin demo' : 'Administration', '/admin'],
               ['How it works', '/how-it-works'],
               ['Join the waitlist', '/waitlist'],
-              [user ? mode === 'demo' ? 'Switch demo account' : 'Account settings' : 'Sign in', user && mode !== 'demo' ? '/account' : '/login'],
+              [
+                user ? (mode === 'demo' ? 'Switch demo account' : 'Account settings') : 'Sign in',
+                user && mode !== 'demo' ? '/account' : '/login',
+              ],
             ]
               .filter(([, href]) => href !== '/admin' || allowDemoAdmin || user?.role === 'admin')
               .map(([name, href]) => (
@@ -148,7 +157,10 @@ export function Shell({
             <span className="mx-3">/</span>Good energy. Shared.
             <p className="mt-2 max-w-lg text-[11px] leading-relaxed">
               A marketplace connecting drivers with independent hosts. Hosts provide and operate the
-              charging facilities. {mode === 'demo' ? 'All demo locations are fictional.' : 'No VoltNest booking commission. Charging fees will be paid directly to hosts when reservations launch.'}
+              charging facilities.{' '}
+              {mode === 'demo'
+                ? 'All demo locations are fictional.'
+                : 'No VoltNest booking commission. Charging fees will be paid directly to hosts when reservations launch.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-5">

@@ -320,6 +320,14 @@ function Field({
   );
 }
 
-export function ListingForm(props: { listing?: Listing; application?: HostApplication; mode: string }) {
-  return props.mode === 'demo' ? <DemoListingForm listing={props.listing} mode={props.mode} /> : <HostApplicationForm application={props.application} mode={props.mode} />;
+export function ListingForm(props: {
+  listing?: Listing;
+  application?: HostApplication;
+  mode: string;
+}) {
+  return props.mode === 'demo' ? (
+    <DemoListingForm listing={props.listing} mode={props.mode} />
+  ) : (
+    <HostApplicationForm application={props.application} mode={props.mode} />
+  );
 }

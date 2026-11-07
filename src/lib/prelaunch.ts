@@ -1,39 +1,89 @@
 import { z } from 'zod';
 import type { Listing, Waitlist } from './domain';
-export type ApplicationStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected';
+export type ApplicationStatus =
+  'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected';
 export type ApplicationPhoto = { key: string; url?: string };
 export type ApplicationSchedule = { day: number; opens: number; closes: number };
-export type ApplicationDetails = Partial<Omit<Listing, 'id' | 'hostId' | 'status' | 'createdAt' | 'hostName' | 'photos' | 'schedules'>> & {
-  authorized?: boolean; photos?: ApplicationPhoto[]; schedules?: ApplicationSchedule[];
+export type ApplicationDetails = Partial<
+  Omit<Listing, 'id' | 'hostId' | 'status' | 'createdAt' | 'hostName' | 'photos' | 'schedules'>
+> & {
+  authorized?: boolean;
+  photos?: ApplicationPhoto[];
+  schedules?: ApplicationSchedule[];
 };
 export type HostApplication = {
-  id: string; ownerId: string; listingId?: string | null; status: ApplicationStatus;
-  details: ApplicationDetails; reviewReason: string; revision: number;
-  createdAt: string; updatedAt: string; submittedAt?: string | null;
+  id: string;
+  ownerId: string;
+  listingId?: string | null;
+  status: ApplicationStatus;
+  details: ApplicationDetails;
+  reviewReason: string;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  submittedAt?: string | null;
 };
 export type PrivacyRequest = {
-  id: string; userId?: string; kind: 'deletion' | 'export'; status: 'pending' | 'fulfilled' | 'rejected';
-  reason?: string; createdAt: string;
+  id: string;
+  userId?: string;
+  kind: 'deletion' | 'export';
+  status: 'pending' | 'fulfilled' | 'rejected';
+  reason?: string;
+  createdAt: string;
 };
 export type PrelaunchDashboard = {
-  profile: { name: string; email: string; city: string; interest: 'driver' | 'host' | 'both'; vehicle: 'car' | 'two-wheeler' | 'both' | 'none' } | null;
-  savedIds: string[]; savedListings?: Listing[];
+  profile: {
+    name: string;
+    email: string;
+    city: string;
+    interest: 'driver' | 'host' | 'both';
+    vehicle: 'car' | 'two-wheeler' | 'both' | 'none';
+  } | null;
+  savedIds: string[];
+  savedListings?: Listing[];
   applications: HostApplication[];
-  reviews: { id: string; listingId?: string; applicationId?: string; status: string; reason: string; createdAt: string }[];
-  privacyRequests: PrivacyRequest[]; waitlist: Waitlist[];
+  reviews: {
+    id: string;
+    listingId?: string;
+    applicationId?: string;
+    status: string;
+    reason: string;
+    createdAt: string;
+  }[];
+  privacyRequests: PrivacyRequest[];
+  waitlist: Waitlist[];
   stats?: { users: number; hosts: number; waitlist: number } | null;
   pagination: { page: number; pageSize: number; total: number };
 };
 export type PrelaunchSnapshot = PrelaunchDashboard;
 export const prelaunchActions = new Set([
-  'save_application', 'submit_application', 'review_application', 'update_profile', 'toggle_saved',
-  'privacy_request', 'withdraw_waitlist', 'resolve_privacy_request',
+  'save_application',
+  'submit_application',
+  'review_application',
+  'update_profile',
+  'toggle_saved',
+  'privacy_request',
+  'withdraw_waitlist',
+  'review_privacy_request',
 ]);
-export const profileSchema = z.object({
-  name: z.string().trim().min(2).max(80), city: z.string().trim().min(2).max(80),
-  interest: z.enum(['driver', 'host', 'both']), vehicle: z.enum(['car', 'two-wheeler', 'both', 'none']),
-}).superRefine((v,c) => { if(v.interest !== 'host' && v.vehicle === 'none') c.addIssue({code:'custom',path:['vehicle'],message:'Choose a vehicle category'}); });
+export const profileSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    city: z.string().trim().min(2).max(80),
+    interest: z.enum(['driver', 'host', 'both']),
+    vehicle: z.enum(['car', 'two-wheeler', 'both', 'none']),
+  })
+  .superRefine((v, c) => {
+    if (v.interest !== 'host' && v.vehicle === 'none')
+      c.addIssue({ code: 'custom', path: ['vehicle'], message: 'Choose a vehicle category' });
+  });
 export const safeDestination = (value: string | null | undefined, fallback = '/dashboard') => {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\r\n]/.test(value)) return fallback;
-  try { const u = new URL(value, 'https://voltnest.invalid'); return u.origin === 'https://voltnest.invalid' ? u.pathname + u.search : fallback; } catch { return fallback; }
+  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\r\n]/.test(value))
+    return fallback;
+  try {
+    const u = new URL(value, 'https://voltnest.invalid');
+    return u.origin === 'https://voltnest.invalid' ? u.pathname + u.search : fallback;
+  } catch {
+    return fallback;
+  }
 };

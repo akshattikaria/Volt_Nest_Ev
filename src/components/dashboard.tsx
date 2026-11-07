@@ -393,8 +393,16 @@ function DemoAdmin({ snapshot: s }: { snapshot: Snapshot }) {
 }
 
 export function Dashboard(props: { snapshot: Snapshot; kind?: 'driver' | 'host' | 'admin' }) {
-  return props.snapshot.mode === 'demo' ? <DemoDashboard {...props} /> : <PrelaunchDashboard {...props} />;
+  return props.snapshot.mode === 'demo' ? (
+    <DemoDashboard {...props} />
+  ) : (
+    <PrelaunchDashboard {...props} />
+  );
 }
 export function Admin({ snapshot }: { snapshot: Snapshot }) {
-  return snapshot.mode === 'demo' ? <DemoAdmin snapshot={snapshot} /> : <PrelaunchAdmin snapshot={snapshot} />;
+  return snapshot.mode === 'demo' ? (
+    <DemoAdmin snapshot={snapshot} />
+  ) : (
+    <PrelaunchAdmin snapshot={snapshot} />
+  );
 }

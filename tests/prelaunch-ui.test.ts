@@ -22,12 +22,32 @@ const application: HostApplication = {
 };
 function snapshot(): Snapshot {
   return {
-    listings: [], bookings: [], payments: [], ledger: [], history: [], waitlist: [],
-    user: { id: application.ownerId, name: 'A host', email: 'host@example.invalid', role: 'driver' },
+    listings: [],
+    bookings: [],
+    payments: [],
+    ledger: [],
+    history: [],
+    waitlist: [],
+    user: {
+      id: application.ownerId,
+      name: 'A host',
+      email: 'host@example.invalid',
+      role: 'driver',
+    },
     mode: 'supabase',
     prelaunch: {
-      profile: { name: 'A host', email: 'host@example.invalid', city: 'Pune', interest: 'both', vehicle: 'car' },
-      savedIds: [], applications: [application], reviews: [], privacyRequests: [], waitlist: [],
+      profile: {
+        name: 'A host',
+        email: 'host@example.invalid',
+        city: 'Pune',
+        interest: 'both',
+        vehicle: 'car',
+      },
+      savedIds: [],
+      applications: [application],
+      reviews: [],
+      privacyRequests: [],
+      waitlist: [],
       pagination: { page: 1, pageSize: 20, total: 1 },
     },
   };
@@ -45,7 +65,9 @@ describe('production workspace boundaries', () => {
     expect(html).not.toContain('Upcoming reservations');
   });
   it('shows application progress, requested changes and the correct application route', () => {
-    const html = renderToStaticMarkup(createElement(Dashboard, { snapshot: snapshot(), kind: 'host' }));
+    const html = renderToStaticMarkup(
+      createElement(Dashboard, { snapshot: snapshot(), kind: 'host' }),
+    );
     expect(html).toContain('Changes requested');
     expect(html).toContain(application.reviewReason);
     expect(html).toContain(`/host/listings/${application.id}/edit`);
@@ -83,7 +105,12 @@ describe('host application lifecycle forms', () => {
     expect(html).not.toContain('demo uses a sample illustration');
   });
   it('makes a submitted application read only while keeping review feedback visible', () => {
-    const html = renderToStaticMarkup(createElement(ListingForm, { mode: 'supabase', application: { ...application, status: 'submitted' } }));
+    const html = renderToStaticMarkup(
+      createElement(ListingForm, {
+        mode: 'supabase',
+        application: { ...application, status: 'submitted' },
+      }),
+    );
     expect(html).toContain('in the review queue');
     expect(html).toContain('<fieldset disabled');
     expect(html).toContain(application.reviewReason);

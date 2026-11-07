@@ -6,8 +6,11 @@ export function canIndexPublicSite() {
 export function publicMetadata(title: string, description?: string, path?: string): Metadata {
   const index = canIndexPublicSite();
   return {
-    title, description,
-    robots: {index,follow:index},
-    ...(index && path && publicSiteConfig.canonicalOrigin ? {alternates:{canonical:new URL(path,publicSiteConfig.canonicalOrigin).toString()}} : {}),
+    title,
+    description,
+    robots: { index, follow: index },
+    ...(index && path && publicSiteConfig.canonicalOrigin
+      ? { alternates: { canonical: new URL(path, publicSiteConfig.canonicalOrigin).toString() } }
+      : {}),
   };
 }

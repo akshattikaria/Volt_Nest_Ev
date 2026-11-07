@@ -8,10 +8,10 @@ A commission-free, prelaunch peer-to-peer EV charging product for India. VoltNes
 
 Three explicit runtimes share the existing Next.js application:
 
-| APP_MODE | What works | Persistence |
-| --- | --- | --- |
-| `preview` | Finished public prelaunch site, maps, search UI, original guides, FAQ, terms and privacy. Account/lead forms clearly remain closed. | No user data is accepted. No fictional chargers are presented as real. |
-| `demo` | Fictional driver/host booking simulator: holds, deposits, balance, check-in, sessions, receipts, cancellation/refund and local admin moderation. | Server SQLite isolated per signed browser workspace. Development/test data only. |
+| APP_MODE   | What works                                                                                                                                                             | Persistence                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `preview`  | Finished public prelaunch site, maps, search UI, original guides, FAQ, terms and privacy. Account/lead forms clearly remain closed.                                    | No user data is accepted. No fictional chargers are presented as real.                                    |
+| `demo`     | Fictional driver/host booking simulator: holds, deposits, balance, check-in, sessions, receipts, cancellation/refund and local admin moderation.                       | Server SQLite isolated per signed browser workspace. Development/test data only.                          |
 | `supabase` | Real accounts, recovery, host applications, private photos, weekly schedules, review feedback, saved chargers, privacy requests, protected admin and durable waitlist. | Supabase PostgreSQL/Auth/Storage after configuration and all migrations. Real reservations remain closed. |
 
 Missing configuration never silently changes production into demo mode. A production server requires APP_MODE explicitly. Development without an env file defaults to the existing simulator.

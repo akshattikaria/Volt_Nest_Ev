@@ -47,7 +47,14 @@ export async function supabase() {
       },
       setAll(values) {
         try {
-          values.forEach(({ name, value, options }) => jar.set(name, value, { ...options, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' }));
+          values.forEach(({ name, value, options }) =>
+            jar.set(name, value, {
+              ...options,
+              httpOnly: true,
+              sameSite: 'lax',
+              secure: process.env.NODE_ENV === 'production',
+            }),
+          );
         } catch {
           /* Server component refresh is handled through auth route. */
         }

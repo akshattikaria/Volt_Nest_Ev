@@ -1,27 +1,56 @@
 # Database setup and boundaries
 
-Use a fresh Supabase project; the migrations assume its standard `auth`, `storage`, `anon`, and `authenticated` facilities already exist. In the SQL editor run `202610190001_schema.sql`, `202610190002_rpc.sql`, then `202610190003_storage.sql`. Prefer a staging project before an actual prelaunch project. Alternatively configure the Supabase CLI and run `supabase db push` after reviewing the target project.
+## Apply the complete migration chain
 
-Never run `tests/postgres-bootstrap.sql` in Supabase: it is a disposable plain-PostgreSQL test harness only. `supabase/seed.sql` deliberately inserts nothing. Fictional fixtures and demo identities are isolated in SQLite.
+Use a staging Supabase project first. Apply all files in `supabase/migrations/` in timestamp order:
 
-Tables cover profiles, host operator attestations, public listings, connector specifications, weekly availability, slot holds, bookings, policy snapshots, history, charging sessions, simulated payment records, receipt ledger entries with signed amounts, refunds, estimated host earnings, waitlist, listing moderation, and admin audit events.
+1. `202610190001_schema.sql` — original profiles, listings, booking simulation, financial history and RLS foundations.
+2. `202610190002_rpc.sql` — original transactional marketplace RPCs.
+3. `202610190003_storage.sql` — original Storage integration.
+4. `202610290001_prelaunch.sql` — additive v2 prelaunch applications, private photo policies, profile interests, saved chargers, privacy requests, protected leads, administrative MFA and revised RPC boundaries.
 
-Money is integer paise. Dates are `timestamptz`; daily schedules use minutes in Asia/Kolkata. Fixed slots reserve time, not kWh. The pricing model column is constrained to `fixed_slot`; future metered pricing should use explicit meter readings and different calculations.
+Alternatively review the target project and use the Supabase CLI to apply the complete chain. `supabase/config.toml` prepares a disposable local development stack. Never apply only the v2 migration to an empty database: it upgrades the original schema. Never edit an already-applied migration to change production state.
 
-PostgreSQL's GiST exclusion constraint prevents active overlapping `tstzrange` reservations for a listing, even if callers bypass the frontend. RPCs lock the listing for a hold and the booking for payments/transitions. Unpaid holds are expired before reads and mutations; there is no need for daily manual cleanup or a paid cron job. At zero traffic, stale held rows can remain marked held until the next request reconciles them; they cannot block a valid next RPC reservation indefinitely.
+`supabase/seed.sql` deliberately inserts no fictional data. Demo fixtures and identities belong only to the isolated SQLite simulator. **Never run `tests/postgres-bootstrap.sql`, legacy fixtures or policy-test files in a hosted project**; they are disposable PostgreSQL harness facilities, not production initialization.
 
-All app tables have RLS. Public reads expose approved listing information and anonymous availability ranges without driver identities or booking codes. Profile email is self/admin only. Users cannot directly update any financial tables, policy settings, listing status, or admin flag. Mutation RPCs are security-definer functions with a fixed search path and explicit caller checks. Internal helper functions are not publicly executable. A returned code is visible only to the booking's driver; hosts must ask the driver for it.
+## What v2 adds
 
-Auth users get a profile through a trigger. User metadata never controls administrator status. An authorized project operator may grant admin to a verified UUID:
+Host applications store partial JSON draft details separately from constrained published charger specifications. The lifecycle is draft, submitted, changes requested, approved or rejected. Reviews retain reasons and revisions; only an authorized review can publish a submitted application. Approved listings carry technical specifications, weekly Asia/Kolkata schedules, approximate location and sanitized photo references. A listing approval concerns content and authorization attestations, not physical electrical verification.
+
+Profile preferences, saved chargers, application reviews and privacy requests are durable, normalized records. Saved charger limits are enforced in the database; account export is caller-scoped. A deletion request creates a review queue, rather than deleting records immediately or claiming deletion has already occurred. Operators must execute the approved data/Storage cleanup and record its outcome under the policy chosen before launch.
+
+New settings default to zero commission and keep `prelaunch=true`. The migration preserves historical booking prices, policy snapshots, ledger rows and earnings instead of recalculating them. Integer paise and UTC `timestamptz` values remain authoritative. Weekly schedule minutes are interpreted in Asia/Kolkata; a fixed slot reserves time, not guaranteed kWh.
+
+## Authorization and public interfaces
+
+Every application table has RLS. Authenticated ordinary operations use verified user sessions and narrowly authorized RPCs with fixed search paths. Public discovery is paginated and exposes approved listing information only; individual listing lookups apply the same public authorization boundary. Draft applications, reviews and private profile details are restricted to their owner or a properly authenticated administrator. Users cannot directly grant themselves privileges or bypass the application review lifecycle.
+
+The upgraded `is_admin()` boundary requires both the separately provisioned profile flag and an AAL2 session, so prior policies that call it also receive the MFA requirement. An authorized project operator may grant the flag to an already verified account UUID:
 
 ```sql
 update public.profiles set is_admin = true where id = 'VERIFIED_AUTH_USER_UUID';
 ```
 
-Configure Supabase Auth site URL and allowed redirect URLs, including `http://localhost:3000/auth/callback` in development. Email/password registration requires confirmation. The Next.js proxy refreshes sessions before server rendering and persists refreshed cookies; live session renewal still needs credential-backed Supabase QA.
+The user must then enroll and verify TOTP at `/account/security`; the flag alone does not authorize administrative reads or mutations. Signup metadata never controls administrator status. Normal user operations must not use service-role credentials.
 
-Storage creates a public `charger-photos` bucket limited to 5 MB JPEG/PNG/WebP uploads. Authenticated users can insert/delete only their own UUID-prefixed object paths. Uploads use random immutable keys. Photos are public; do not upload addresses, identity documents, people without consent or entry PINs. Storage service MIME checking, EXIF removal, image moderation and orphan cleanup should be reviewed before public uploads.
+Anonymous interest submissions do not receive a direct public write RPC. The HTTP route validates consent, CAPTCHA, request origin and body size, derives a salted source hash, and calls a service-only function with persistent rate limits. The server-only privileged key also permits sanitized image writes. It must never be exposed in a NEXT_PUBLIC variable, browser bundle, test fixture or repository. Direct public callers cannot impersonate the trusted submission boundary.
 
-Run `npm run test:db` with Docker to apply migrations to PostgreSQL 17 and test actual role privileges, RLS, residential coordinate rounding, overlap rejection, pricing, payment replay and refunds. The harness mimics Supabase schemas; it does not call the hosted Auth or Storage HTTP services.
+## Photo storage
 
-Keep `marketplace_settings.prelaunch=true`. The SQL simulator is only an engineering validation tool. Do not turn it into real collection or redistribute third-party charging funds without a compliant provider and legal/tax review.
+All **new v2** uploads go to private `charger-drafts` storage. The trusted server decodes and re-encodes accepted static raster files as bounded WebP, removes EXIF metadata and uses owner-prefixed immutable keys. Direct unsanitized client writes are not granted. Owners and MFA-authorized administrators can view draft images through short-lived signed URLs; only image references attached to approved applications and approved listings become eligible for public signing.
+
+Legacy images already stored in the original public `charger-photos` bucket remain to avoid destructive link changes. New authenticated inserts to that legacy bucket are revoked. This compatibility behavior does not make legacy public objects private retroactively. Review existing uploads before real customer acquisition; never upload identity documents, entry codes or sensitive residential information.
+
+Orphan cleanup permits deletion only for genuinely unreferenced owned draft objects. A periodic retention policy and actual Storage cleanup remain operator responsibilities; deleting object metadata in SQL is not a substitute for deleting the underlying stored object through supported facilities.
+
+## Booking engine and prelaunch gate
+
+The legacy simulator schema remains for regression testing and historical data. PostgreSQL's GiST exclusion constraint, row locks and transaction checks protect active `[start,end)` reservations against overlap. The simulator uses immutable policy snapshots, idempotency and append-only financial history. These foundations are not permission to accept real bookings.
+
+The v2 HTTP and SQL boundaries reject production booking, payment and charging-session mutations while prelaunch is active. Legacy unrestricted snapshot/availability access is restricted by the upgrade. The selected real-product model is direct payment to hosts; no real deposit, gateway settlement or external payment verification is implemented by this release. See [BOOKING.md](BOOKING.md) for the preserved simulation contract.
+
+## Test and activation boundary
+
+`npm run test:db` uses a disposable local Docker PostgreSQL instance. The harness applies the original migration chain, executes the historical regression assertions inside a rollback transaction, then applies the additive v2 migration and exercises upgraded RLS/RPCs. Upgrade fixtures verify that historical nonzero-commission financial records remain unchanged. It also tests partial drafts, ownership, submission/review, MFA, private photos, saved chargers, privacy actions, lead privileges/rate limits and production prelaunch write guards.
+
+These tests exercise real PostgreSQL roles, constraints and functions against a Supabase-shaped auth/storage harness. They do **not** test a hosted Supabase Auth server, actual email delivery, CAPTCHA dashboard configuration, or the Storage HTTP service. After secure configuration, verify those services with distinct owner, unrelated-user and MFA-administrator accounts before collecting real data. Keep `marketplace_settings.prelaunch=true` throughout that verification.

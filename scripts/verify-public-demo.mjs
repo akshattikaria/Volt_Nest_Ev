@@ -20,7 +20,7 @@ const browser = await chromium.launch({
 });
 try {
   const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
-  const context = await browser.newContext(proxy ? {proxy:{server:proxy}} : {});
+  const context = await browser.newContext(proxy ? { proxy: { server: proxy } } : {});
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -77,8 +77,15 @@ try {
   await page.getByRole('button', { name: 'Complete charging session' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm', exact: true }).click();
   await page.getByRole('heading', { name: 'Good energy, all done.' }).waitFor();
-  assert.equal(await page.getByText('₹200', { exact: true }).isVisible(), true);
-  assert.equal(await page.getByText('₹0', { exact: true }).isVisible(), true);
+  assert.equal(
+    await page
+      .getByText('host earning', { exact: true })
+      .locator('..')
+      .getByText('₹200', { exact: true })
+      .isVisible(),
+    true,
+  );
+  assert.equal(await page.getByText('commission', { exact: true }).count(), 0);
   await page.getByRole('link', { name: 'Transaction receipt' }).click();
   await page.getByText('Simulated transaction receipt', { exact: true }).waitFor();
   assert.deepEqual(errors, []);

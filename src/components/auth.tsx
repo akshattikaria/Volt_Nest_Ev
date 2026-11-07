@@ -23,7 +23,8 @@ export function AuthForm({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [message, setMessage] = useState(''),
-    [captchaToken,setCaptchaToken] = useState(''), [captchaAttempt,setCaptchaAttempt] = useState(0);
+    [captchaToken, setCaptchaToken] = useState(''),
+    [captchaAttempt, setCaptchaAttempt] = useState(0);
   const next = params.get('next');
   const destination = safeDestination(next);
   async function demo(role: string) {
@@ -62,9 +63,13 @@ export function AuthForm({
         <h2 className="text-2xl font-semibold">
           {mode === 'demo'
             ? 'Take VoltNest for a spin.'
-            : intent === 'recover' ? 'Forgot your password?' : intent === 'reset' ? 'Choose a new password.' : register
-              ? 'Find your place in the network.'
-              : 'Welcome back.'}
+            : intent === 'recover'
+              ? 'Forgot your password?'
+              : intent === 'reset'
+                ? 'Choose a new password.'
+                : register
+                  ? 'Find your place in the network.'
+                  : 'Welcome back.'}
         </h2>
         <p className="my-4 text-xs leading-6 text-stone-500">
           {mode === 'demo'
@@ -72,7 +77,16 @@ export function AuthForm({
             : 'One account lets you drive and host. Admin access is granted separately by an operator.'}
         </p>
         {mode === 'preview' ? (
-          <div className="space-y-4 rounded-xl bg-teal-50 p-5"><h3 className="font-semibold text-teal-900">Accounts open soon.</h3><p className="text-sm leading-6 muted">We’re preparing VoltNest for drivers and charger hosts. Registration will open when our prelaunch service is ready.</p><Link href="/how-it-works" className="text-sm text-teal-800 underline">See how VoltNest will work</Link></div>
+          <div className="space-y-4 rounded-xl bg-teal-50 p-5">
+            <h3 className="font-semibold text-teal-900">Accounts open soon.</h3>
+            <p className="text-sm leading-6 muted">
+              We’re preparing VoltNest for drivers and charger hosts. Registration will open when
+              our prelaunch service is ready.
+            </p>
+            <Link href="/how-it-works" className="text-sm text-teal-800 underline">
+              See how VoltNest will work
+            </Link>
+          </div>
         ) : mode === 'demo' ? (
           <div className="space-y-3">
             {[
@@ -125,7 +139,12 @@ export function AuthForm({
               setError('');
               const data = new FormData(e.currentTarget);
               try {
-                const endpoint = intent === 'recover' ? 'auth/recover' : intent === 'reset' ? 'auth/reset' : 'auth';
+                const endpoint =
+                  intent === 'recover'
+                    ? 'auth/recover'
+                    : intent === 'reset'
+                      ? 'auth/reset'
+                      : 'auth';
                 const r = await api(endpoint, {
                   email: data.get('email'),
                   password: data.get('password'),
@@ -139,7 +158,8 @@ export function AuthForm({
                 setError((err as Error).message);
               } finally {
                 setBusy(false);
-                setCaptchaToken(''); setCaptchaAttempt(v=>v+1);
+                setCaptchaToken('');
+                setCaptchaAttempt((v) => v + 1);
               }
             }}
             className="space-y-4"
@@ -157,25 +177,37 @@ export function AuthForm({
                 />
               </label>
             )}
-            {intent !== 'reset' && <label className="block">
-              Email
-              <input name="email" type="email" required autoComplete="email" className="mt-2" />
-            </label>}
-            {intent !== 'recover' && <label className="block">
-              Password
-              <input
-                name="password"
-                type="password"
-                minLength={10}
-                maxLength={128}
-                required
-                autoComplete={register || intent === 'reset' ? 'new-password' : 'current-password'}
-                className="mt-2"
-              />
-            </label>}
-            {intent !== 'reset' && <Captcha key={captchaAttempt} onToken={setCaptchaToken}/>}
+            {intent !== 'reset' && (
+              <label className="block">
+                Email
+                <input name="email" type="email" required autoComplete="email" className="mt-2" />
+              </label>
+            )}
+            {intent !== 'recover' && (
+              <label className="block">
+                Password
+                <input
+                  name="password"
+                  type="password"
+                  minLength={10}
+                  maxLength={128}
+                  required
+                  autoComplete={
+                    register || intent === 'reset' ? 'new-password' : 'current-password'
+                  }
+                  className="mt-2"
+                />
+              </label>
+            )}
+            {intent !== 'reset' && <Captcha key={captchaAttempt} onToken={setCaptchaToken} />}
             <Button disabled={busy} className="w-full">
-              {intent === 'recover' ? 'Send recovery link' : intent === 'reset' ? 'Update password' : register ? 'Create account' : 'Sign in'}
+              {intent === 'recover'
+                ? 'Send recovery link'
+                : intent === 'reset'
+                  ? 'Update password'
+                  : register
+                    ? 'Create account'
+                    : 'Sign in'}
               <ArrowRight size={15} />
             </Button>
             <p className="text-xs muted">
@@ -184,13 +216,53 @@ export function AuthForm({
                 {register ? 'Sign in' : 'Register'}
               </Link>
             </p>
-            {!register && !intent && <Link href="/forgot-password" className="block text-xs text-teal-800 underline">Forgot password?</Link>}
-            {register && <p className="text-xs muted">Already registered but missing your confirmation? Enter your email, complete the security check, then <button type="button" disabled={busy} className="underline" onClick={async e=>{const form=e.currentTarget.closest('form'); const email=new FormData(form!).get('email'); setBusy(true); setError(''); try {const r=await api('auth/resend',{email,captchaToken});setMessage(r.message);}catch(error){setError((error as Error).message);}finally{setBusy(false);setCaptchaToken('');setCaptchaAttempt(v=>v+1);}}}>resend confirmation</button>.</p>}
+            {!register && !intent && (
+              <Link href="/forgot-password" className="block text-xs text-teal-800 underline">
+                Forgot password?
+              </Link>
+            )}
+            {register && (
+              <p className="text-xs muted">
+                Already registered but missing your confirmation? Enter your email, complete the
+                security check, then{' '}
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="underline"
+                  onClick={async (e) => {
+                    const form = e.currentTarget.closest('form');
+                    const email = new FormData(form!).get('email');
+                    setBusy(true);
+                    setError('');
+                    try {
+                      const r = await api('auth/resend', { email, captchaToken });
+                      setMessage(r.message);
+                    } catch (error) {
+                      setError((error as Error).message);
+                    } finally {
+                      setBusy(false);
+                      setCaptchaToken('');
+                      setCaptchaAttempt((v) => v + 1);
+                    }
+                  }}
+                >
+                  resend confirmation
+                </button>
+                .
+              </p>
+            )}
           </form>
         )}
-        <Feedback error={error || (params.get('error')==='confirmation' ? 'That confirmation link expired or could not be verified. Request a new link from registration.' : '')} message={message} />
+        <Feedback
+          error={
+            error ||
+            (params.get('error') === 'confirmation'
+              ? 'That confirmation link expired or could not be verified. Request a new link from registration.'
+              : '')
+          }
+          message={message}
+        />
       </section>
     </div>
   );
 }
-

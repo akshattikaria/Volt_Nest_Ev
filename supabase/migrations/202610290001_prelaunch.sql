@@ -263,6 +263,14 @@ declare email_value text;attempts_value integer;begin
  perform pg_advisory_xact_lock(hashtextextended('lead:'||source_key,0));
  select attempts into attempts_value from waitlist_rate_limits where key_hash=source_key and window_start>now()-interval '1 hour';
  if coalesce(attempts_value,0)>=5 then return jsonb_build_object('limited',true,'message','Please try again later');end if;
+ -- A separate global hourly quota protects the prelaunch budget across sources.
+ -- Lock ordering is always source then global; the reserved key cannot be a
+ -- server-derived source HMAC (source keys are at least 32 characters).
+ perform pg_advisory_xact_lock(hashtextextended('lead:global',0));
+ select attempts into attempts_value from waitlist_rate_limits where key_hash='lead-global' and window_start>now()-interval '1 hour';
+ if coalesce(attempts_value,0)>=100 then return jsonb_build_object('limited',true,'message','Please try again later');end if;
+ insert into waitlist_rate_limits(key_hash,window_start,attempts) values('lead-global',now(),1) on conflict(key_hash) do update set window_start=case when waitlist_rate_limits.window_start<=now()-interval '1 hour' then now() else waitlist_rate_limits.window_start end,attempts=case when waitlist_rate_limits.window_start<=now()-interval '1 hour' then 1 else waitlist_rate_limits.attempts+1 end;
+
  insert into waitlist_rate_limits(key_hash,window_start,attempts) values(source_key,now(),1) on conflict(key_hash) do update set window_start=case when waitlist_rate_limits.window_start<=now()-interval '1 hour' then now() else waitlist_rate_limits.window_start end,attempts=case when waitlist_rate_limits.window_start<=now()-interval '1 hour' then 1 else waitlist_rate_limits.attempts+1 end;
  insert into waitlist(email,city,interest,vehicle,consent_version) values(email_value,trim(payload->>'city'),payload->>'interest',payload->>'vehicle','prelaunch-v2') on conflict(email) do update set city=excluded.city,interest=excluded.interest,vehicle=excluded.vehicle,consent_at=now(),consent_version=excluded.consent_version;
  return jsonb_build_object('message','Your interest is saved. You can withdraw it from your account settings.');

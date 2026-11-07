@@ -80,6 +80,14 @@ select prelaunch_action('privacy_request','{"kind":"deletion","reason":"Remove m
 select prelaunch_action('privacy_request','{"kind":"deletion","reason":"Confirmed request"}');
 select test_assert(jsonb_array_length(prelaunch_dashboard()->'privacyRequests')=1,'Duplicate pending privacy requests remain idempotent');
 select test_denied(format($q$select prelaunch_action('review_privacy_request','{"id":"%s","status":"fulfilled","reason":"Checked the request"}')$q$,:'privacy'),'Ordinary users cannot process privacy requests');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-a000-000000000003',true);
+select set_config('request.jwt.claims','{"aal":"aal2"}',true);
+select prelaunch_action('review_privacy_request',jsonb_build_object('id',:'privacy','status','fulfilled','reason','Identity checked; requested deletion was completed.'));
+select test_assert((select status='fulfilled' and resolution='Identity checked; requested deletion was completed.' and resolved_at is not null from privacy_requests where id=:'privacy'),'MFA administrator records a fulfilled privacy request and resolution');
+select test_assert(exists(select 1 from admin_audit_events where entity_id=:'privacy' and actor_id='10000000-0000-4000-a000-000000000003' and event='privacy request fulfilled'),'Privacy request resolution creates an administrator audit event');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-a000-000000000001',true);
+select test_assert(export_account()->'privacyRequests'->0->>'status'='fulfilled','Owner account export includes the resolved privacy request');
+
 select test_denied($q$select marketplace_action_legacy('waitlist','{}')$q$,'Legacy security-definer functions are not a bypass');
 select test_denied($q$select marketplace_action('hold','{}')$q$,'Prelaunch denies direct reservation attempts');
 select test_denied($q$select marketplace_action('pay','{}')$q$,'Prelaunch denies payment mutations');
@@ -94,6 +102,19 @@ select test_assert(not coalesce((server_submit_waitlist('{"email":"driver@test.i
 select server_submit_waitlist('{"email":"driver@test.invalid","city":"Mumbai","interest":"driver","vehicle":"car","consent":true,"website":""}','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
 select server_submit_waitlist('{"email":"driver@test.invalid","city":"Mumbai","interest":"driver","vehicle":"car","consent":true,"website":""}','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
 select test_assert((server_submit_waitlist('{"email":"driver@test.invalid","city":"Mumbai","interest":"driver","vehicle":"car","consent":true,"website":""}','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')->>'limited')::boolean,'Persistent limits reject repeated server submissions');
+reset role;
+update waitlist_rate_limits set attempts=100,window_start=now() where key_hash='lead-global';
+set local role service_role;
+select test_assert((server_submit_waitlist('{"email":"driver@test.invalid","city":"Mumbai","interest":"driver","vehicle":"car","consent":true,"website":""}','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')->>'limited')::boolean,'Global hourly quota blocks a fresh source at 100 submissions');
+reset role;
+select test_assert((select attempts=100 from waitlist_rate_limits where key_hash='lead-global'),'A blocked global quota does not reset or increase the existing counter');
+update waitlist_rate_limits set window_start=now()-interval '2 hours' where key_hash='lead-global';
+set local role service_role;
+select test_assert(not coalesce((server_submit_waitlist('{"email":"driver@test.invalid","city":"Mumbai","interest":"driver","vehicle":"car","consent":true,"website":""}','cccccccccccccccccccccccccccccccc')->>'limited')::boolean,false),'An expired global quota allows a fresh source again');
+reset role;
+select test_assert((select attempts=1 and window_start>now()-interval '1 minute' from waitlist_rate_limits where key_hash='lead-global'),'The global quota starts a new hourly window atomically');
+set local role service_role;
+
 set local role authenticated;select set_config('request.jwt.claim.sub','10000000-0000-4000-a000-000000000003',true);
 select test_assert(jsonb_array_length(prelaunch_dashboard()->'waitlist')=1,'Admin MFA sees deduplicated normalized waitlist');
 select set_config('request.jwt.claims','{"aal":"aal1"}',true);

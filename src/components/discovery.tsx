@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import Image from 'next/image';
+import { ListingPhoto } from './listing-photo';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -58,42 +58,80 @@ export function Discovery({
     [locationMessage, setLocationMessage] = useState(''),
     [ready, setReady] = useState(false),
     [pagination, setPagination] = useState({ key: '', page: 1 }),
-    [remote, setRemote] = useState<{key:string;listings:Listing[];total:number}|null>(null),
+    [remote, setRemote] = useState<{ key: string; listings: Listing[]; total: number } | null>(
+      null,
+    ),
     [loadError, setLoadError] = useState(''),
     [retry, setRetry] = useState(0);
-  const filterKey = writeDiscoveryQuery({city,q,connector,vehicle,speed,maxPrice,available,view});
+  const filterKey = writeDiscoveryQuery({
+    city,
+    q,
+    connector,
+    vehicle,
+    speed,
+    maxPrice,
+    available,
+    view,
+  });
   const page = pagination.key === filterKey ? pagination.page : 1;
   const requestKey = `${filterKey}|${page}`;
   const loading = serverSearch && ready && remote?.key !== requestKey;
-  function setPage(value: number) {setPagination({key:filterKey,page:value});}
+  function setPage(value: number) {
+    setPagination({ key: filterKey, page: value });
+  }
   useEffect(() => {
-    if(!serverSearch || !ready) return;
+    if (!serverSearch || !ready) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoadError('');
-      const f=readDiscoveryQuery(new URLSearchParams(filterKey));
-      const query=new URLSearchParams({city:f.city,q:f.q,connector:f.connector,vehicle:f.vehicle,speed:f.speed,maxPrice:String(f.maxPrice),available:String(f.available),page:String(page),pageSize:'12'});
+      const f = readDiscoveryQuery(new URLSearchParams(filterKey));
+      const query = new URLSearchParams({
+        city: f.city,
+        q: f.q,
+        connector: f.connector,
+        vehicle: f.vehicle,
+        speed: f.speed,
+        maxPrice: String(f.maxPrice),
+        available: String(f.available),
+        page: String(page),
+        pageSize: '12',
+      });
       try {
-        const response=await fetch(`/api/listings?${query}`,{signal:controller.signal});
-        const result=await response.json();
-        if(!response.ok) throw new Error(result.error || 'Charging spaces could not be loaded');
-        if(!controller.signal.aborted) setRemote({key:requestKey,listings:result.listings,total:result.pagination.total});
-      } catch(error) {
-        if(controller.signal.aborted) return;
-        setLoadError(error instanceof Error ? error.message : 'Charging spaces could not be loaded');
-        setRemote({key:requestKey,listings:[],total:0});
+        const response = await fetch(`/api/listings?${query}`, { signal: controller.signal });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Charging spaces could not be loaded');
+        if (!controller.signal.aborted)
+          setRemote({ key: requestKey, listings: result.listings, total: result.pagination.total });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setLoadError(
+          error instanceof Error ? error.message : 'Charging spaces could not be loaded',
+        );
+        setRemote({ key: requestKey, listings: [], total: 0 });
       }
-    },150);
-    return () => {clearTimeout(timer);controller.abort();};
-  },[serverSearch,ready,filterKey,page,requestKey,retry]);
+    }, 150);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [serverSearch, ready, filterKey, page, requestKey, retry]);
   useEffect(() => {
     function restore() {
       const f = readDiscoveryQuery(new URLSearchParams(window.location.search), mapOnly);
-      setCity(f.city); setQ(f.q); setConnector(f.connector); setVehicle(f.vehicle);
-      setSpeed(f.speed); setMaxPrice(f.maxPrice); setAvailable(f.available); setView(f.view);
+      setCity(f.city);
+      setQ(f.q);
+      setConnector(f.connector);
+      setVehicle(f.vehicle);
+      setSpeed(f.speed);
+      setMaxPrice(f.maxPrice);
+      setAvailable(f.available);
+      setView(f.view);
       setFilters(Boolean(f.connector || f.speed || f.available || f.maxPrice !== 60000));
       const requestedPage = Number(new URLSearchParams(window.location.search).get('page') || 1);
-      setPagination({key:writeDiscoveryQuery(f),page:Number.isInteger(requestedPage) ? Math.max(1,Math.min(10000,requestedPage)) : 1});
+      setPagination({
+        key: writeDiscoveryQuery(f),
+        page: Number.isInteger(requestedPage) ? Math.max(1, Math.min(10000, requestedPage)) : 1,
+      });
       setReady(true);
     }
     restore();
@@ -103,17 +141,21 @@ export function Discovery({
   useEffect(() => {
     if (!ready) return;
     const query = new URLSearchParams(filterKey);
-    if(page > 1) query.set('page',String(page));
+    if (page > 1) query.set('page', String(page));
     const encoded = query.toString();
     const url = `${window.location.pathname}${encoded ? `?${encoded}` : ''}${window.location.hash}`;
-    window.history.replaceState(null,'',url);
-  },[filterKey,page,ready]);
+    window.history.replaceState(null, '', url);
+  }, [filterKey, page, ready]);
   const filtered = useMemo(
     () => filterListings(listings, { city, q, connector, vehicle, speed, maxPrice, available }),
     [listings, city, q, connector, vehicle, speed, maxPrice, available],
   );
-  const total = serverSearch ? remote?.key === requestKey ? remote.total : 0 : filtered.length;
-  const visibleListings = serverSearch ? remote?.key === requestKey ? remote.listings : [] : filtered.slice((page-1)*12,page*12);
+  const total = serverSearch ? (remote?.key === requestKey ? remote.total : 0) : filtered.length;
+  const visibleListings = serverSearch
+    ? remote?.key === requestKey
+      ? remote.listings
+      : []
+    : filtered.slice((page - 1) * 12, page * 12);
   const mapListings = serverSearch ? visibleListings : filtered;
   function locate() {
     if (!navigator.geolocation) {
@@ -155,11 +197,16 @@ export function Discovery({
               <h1 className="text-[37px] font-semibold leading-[1.13] tracking-[-1.8px] md:text-[48px]">
                 Your next charge.
                 <br />
-                <span className="text-teal-700">{demo ? 'Closer than you think.' : 'Built around your neighbourhood.'}</span>
+                <span className="text-teal-700">
+                  {demo ? 'Closer than you think.' : 'Built around your neighbourhood.'}
+                </span>
               </h1>
               <p className="mt-4 max-w-lg text-[13px] leading-6 text-[#64715e]">
                 Discover charging spaces shared by people and places around you.
-                <br className="hidden md:block" /> {demo ? 'A little more convenient. A lot more connected.' : 'Prelaunch today. Commission-free connections for the road ahead.'}
+                <br className="hidden md:block" />{' '}
+                {demo
+                  ? 'A little more convenient. A lot more connected.'
+                  : 'Prelaunch today. Commission-free connections for the road ahead.'}
               </p>
             </div>
             <div className="hidden pb-1 lg:block">
@@ -335,7 +382,8 @@ export function Discovery({
           <h2 className="text-lg font-semibold">
             A charging spot for every stop
             <span className="ml-2 text-sm font-normal text-stone-400">
-              {loading ? 'Loading' : total} spaces {city === 'All cities' ? 'across India' : `in ${city}`}
+              {loading ? 'Loading' : total} spaces{' '}
+              {city === 'All cities' ? 'across India' : `in ${city}`}
             </span>
           </h2>
           <span className="flex items-center gap-1.5 text-[10px] text-stone-500">
@@ -343,13 +391,39 @@ export function Discovery({
             {demo ? 'Fictional demo listings' : 'Prelaunch · Host-declared listings'}
           </span>
         </div>
-        {loadError && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-5"><p className="mb-3 text-sm text-amber-900">{loadError}</p><Button variant="outline" onClick={() => setRetry(retry+1)}>Try loading again</Button></div>}
-        {loading && <div role="status" className="mb-5 grid gap-4 sm:grid-cols-2"><span className="sr-only">Loading charging spaces</span><div className="skeleton h-52 rounded-xl"/><div className="skeleton h-52 rounded-xl"/></div>}
+        {loadError && (
+          <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-5">
+            <p className="mb-3 text-sm text-amber-900">{loadError}</p>
+            <Button variant="outline" onClick={() => setRetry(retry + 1)}>
+              Try loading again
+            </Button>
+          </div>
+        )}
+        {loading && (
+          <div role="status" className="mb-5 grid gap-4 sm:grid-cols-2">
+            <span className="sr-only">Loading charging spaces</span>
+            <div className="skeleton h-52 rounded-xl" />
+            <div className="skeleton h-52 rounded-xl" />
+          </div>
+        )}
         {total > 12 && (
-          <nav aria-label="Charger results pages" className="mt-6 flex items-center justify-center gap-4">
-            <Button variant="outline" disabled={page === 1} onClick={() => setPage(page-1)}>Previous</Button>
-            <span aria-live="polite" className="text-xs muted">Page {page} of {Math.ceil(total/12)}</span>
-            <Button variant="outline" disabled={page*12 >= total} onClick={() => setPage(page+1)}>Next</Button>
+          <nav
+            aria-label="Charger results pages"
+            className="mt-6 flex items-center justify-center gap-4"
+          >
+            <Button variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>
+              Previous
+            </Button>
+            <span aria-live="polite" className="text-xs muted">
+              Page {page} of {Math.ceil(total / 12)}
+            </span>
+            <Button
+              variant="outline"
+              disabled={page * 12 >= total}
+              onClick={() => setPage(page + 1)}
+            >
+              Next
+            </Button>
           </nav>
         )}
         <div className={`grid gap-6 ${view === 'split' ? 'lg:grid-cols-[1.06fr_1fr]' : ''}`}>
@@ -358,15 +432,38 @@ export function Discovery({
               className={`grid gap-4 ${view === 'list' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'}`}
             >
               {visibleListings.map((l) => (
-                <ChargerCard key={`${l.id}-${savedIds.includes(l.id)}`} listing={l} demo={demo} canSave={!demo && Boolean(user)} saved={savedIds.includes(l.id)} />
+                <ChargerCard
+                  key={`${l.id}-${savedIds.includes(l.id)}`}
+                  listing={l}
+                  demo={demo}
+                  canSave={!demo && Boolean(user)}
+                  saved={savedIds.includes(l.id)}
+                />
               ))}
             </div>
             {!loading && !loadError && total === 0 && (
               <div className="panel p-12 text-center">
                 <Search className="mx-auto mb-4 text-stone-400" />
-                <h3 className="text-lg font-semibold">{!demo && listings.length === 0 ? 'Good things are taking charge.' : 'No spaces match just yet.'}</h3>
-                <p className="my-3 text-sm leading-7 muted">{!demo && listings.length === 0 ? 'Our host network is being prepared. There are no public charging spaces to browse yet, and reservations are not open.' : 'Try a different city or a broader filter.'}</p>
-                {!demo && listings.length === 0 && <div className="mb-5 flex flex-wrap justify-center gap-3"><Button asChild><a href="/waitlist">Get launch updates</a></Button><Button asChild variant="outline"><a href="/host">Apply to host</a></Button></div>}
+                <h3 className="text-lg font-semibold">
+                  {!demo && listings.length === 0
+                    ? 'Good things are taking charge.'
+                    : 'No spaces match just yet.'}
+                </h3>
+                <p className="my-3 text-sm leading-7 muted">
+                  {!demo && listings.length === 0
+                    ? 'Our host network is being prepared. There are no public charging spaces to browse yet, and reservations are not open.'
+                    : 'Try a different city or a broader filter.'}
+                </p>
+                {!demo && listings.length === 0 && (
+                  <div className="mb-5 flex flex-wrap justify-center gap-3">
+                    <Button asChild>
+                      <a href="/waitlist">Get launch updates</a>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <a href="/host">Apply to host</a>
+                    </Button>
+                  </div>
+                )}
                 <Button
                   variant="outline"
                   onClick={() => {
@@ -389,7 +486,11 @@ export function Discovery({
               className={`${view === 'split' ? 'hidden lg:block' : 'block'} relative h-[600px] lg:sticky lg:top-5`}
             >
               <Map listings={mapListings} city={city} demo={demo} />
-              {serverSearch && total>12 && <p className="absolute left-3 top-3 z-[400] rounded-lg bg-white/95 px-3 py-2 text-xs text-teal-950 shadow">Showing approximate locations on page {page}. Use the page controls for more.</p>}
+              {serverSearch && total > 12 && (
+                <p className="absolute left-3 top-3 z-[400] rounded-lg bg-white/95 px-3 py-2 text-xs text-teal-950 shadow">
+                  Showing approximate locations on page {page}. Use the page controls for more.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -431,34 +532,47 @@ export function Discovery({
 function PlugIcon() {
   return <Zap size={22} />;
 }
-export function ChargerCard({ listing: l, demo = true, canSave = false, saved = false }: { listing: Listing; demo?: boolean; canSave?: boolean; saved?: boolean }) {
-  const [isSaved,setSaved] = useState(saved), [saving,setSaving] = useState(false), [saveError,setSaveError] = useState('');
+export function ChargerCard({
+  listing: l,
+  demo = true,
+  canSave = false,
+  saved = false,
+}: {
+  listing: Listing;
+  demo?: boolean;
+  canSave?: boolean;
+  saved?: boolean;
+}) {
+  const [isSaved, setSaved] = useState(saved),
+    [saving, setSaving] = useState(false),
+    [saveError, setSaveError] = useState('');
   async function toggleSaved() {
-    setSaving(true);setSaveError('');
+    setSaving(true);
+    setSaveError('');
     try {
-      await api('action',{action:'toggle_saved',input:{listingId:l.id}});
+      await api('action', { action: 'toggle_saved', input: { listingId: l.id } });
       setSaved(!isSaved);
-      window.dispatchEvent(new CustomEvent('voltnest:toast',{detail:isSaved?'Removed from saved chargers':'Charger saved'}));
-    } catch(e) {setSaveError(e instanceof Error?e.message:'Could not save charger');}
-    finally {setSaving(false);}
+      window.dispatchEvent(
+        new CustomEvent('voltnest:toast', {
+          detail: isSaved ? 'Removed from saved chargers' : 'Charger saved',
+        }),
+      );
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Could not save charger');
+    } finally {
+      setSaving(false);
+    }
   }
   return (
-    <article className="group overflow-hidden rounded-2xl border border-stone-200 bg-white transition-all hover:-translate-y-0.5 hover:shadow-lg"
-    >
-      <Link href={`/chargers/${l.id}`} aria-label={`View ${l.name}`} className="relative block h-40 overflow-hidden">
-        <Image
-          src={l.image}
-          alt={`${demo ? 'Illustration of fictional' : 'Photo of host-declared'} ${l.name} charging space`}
-          fill
-          sizes="(max-width:640px) 100vw, 33vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-          unoptimized
-        />
+    <article className="group overflow-hidden rounded-2xl border border-stone-200 bg-white transition-all hover:-translate-y-0.5 hover:shadow-lg">
+      <Link
+        href={`/chargers/${l.id}`}
+        aria-label={`View ${l.name}`}
+        className="relative block h-40 overflow-hidden"
+      >
+        <ListingPhoto src={l.image} name={l.name} demo={demo} />
         <span className="absolute left-3 top-3 rounded-md bg-white/95 px-2 py-1 text-[9px] font-semibold text-teal-900">
           {l.current === 'DC' ? '⚡ DC charging' : '↯ AC charging'}
-        </span>
-        <span className="absolute bottom-3 right-3 rounded-md bg-teal-950/80 px-2 py-1 text-[9px] text-white">
-          {demo ? 'Demo illustration' : 'Host-provided image'}
         </span>
       </Link>
       <div className="p-4">
@@ -492,8 +606,23 @@ export function ChargerCard({ listing: l, demo = true, canSave = false, saved = 
             {l.available ? 'Host-declared available' : 'Temporarily paused'}
           </span>
         </div>
-        {canSave && <button disabled={saving} onClick={() => void toggleSaved()} aria-pressed={isSaved} aria-label={`${isSaved?'Unsave':'Save'} ${l.name}`} className="mt-3 flex min-h-10 items-center gap-2 text-xs font-semibold text-teal-800"><Heart size={15} fill={isSaved?'currentColor':'none'} />{isSaved?'Saved to your account':'Save charger'}</button>}
-        {saveError && <p role="alert" className="mt-2 text-xs text-red-800">{saveError}</p>}
+        {canSave && (
+          <button
+            disabled={saving}
+            onClick={() => void toggleSaved()}
+            aria-pressed={isSaved}
+            aria-label={`${isSaved ? 'Unsave' : 'Save'} ${l.name}`}
+            className="mt-3 flex min-h-10 items-center gap-2 text-xs font-semibold text-teal-800"
+          >
+            <Heart size={15} fill={isSaved ? 'currentColor' : 'none'} />
+            {isSaved ? 'Saved to your account' : 'Save charger'}
+          </button>
+        )}
+        {saveError && (
+          <p role="alert" className="mt-2 text-xs text-red-800">
+            {saveError}
+          </p>
+        )}
       </div>
     </article>
   );
