@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PrelaunchDashboard } from './prelaunch';
 export const BRAND = { name: 'VoltNest', tagline: 'Good energy. Shared.' };
 function percentage(value: string | undefined, fallback: number, min = 1) {
   const n = value === undefined || value === '' ? fallback : Number(value);
@@ -14,7 +15,7 @@ function bounded(value: string | undefined, fallback: number, max: number) {
 }
 export const POLICY = {
   depositPercent: percentage(process.env.NEXT_PUBLIC_DEPOSIT_PERCENT, 30),
-  commissionPercent: percentage(process.env.NEXT_PUBLIC_COMMISSION_PERCENT, 12, 0),
+  commissionPercent: percentage(process.env.NEXT_PUBLIC_COMMISSION_PERCENT, 0, 0),
   holdMinutes: bounded(process.env.NEXT_PUBLIC_HOLD_MINUTES, 10, 30) || 1,
   freeCancellationHours: bounded(process.env.NEXT_PUBLIC_FREE_CANCELLATION_HOURS, 2, 168),
   graceMinutes: bounded(process.env.NEXT_PUBLIC_GRACE_MINUTES, 15, 120),
@@ -42,6 +43,9 @@ export type Listing = {
   access: string;
   amenities: string[];
   image: string;
+  photos?: string[];
+  photoKeys?: string[];
+  schedules?: { day: number; opens: number; closes: number }[];
   status: 'pending' | 'approved' | 'rejected' | 'disabled';
   available: boolean;
   manualApproval: boolean;
@@ -122,7 +126,8 @@ export type Snapshot = {
   history: History[];
   waitlist: Waitlist[];
   user: User | null;
-  mode: 'demo' | 'supabase';
+  mode: 'demo' | 'supabase' | 'preview';
+  prelaunch?: PrelaunchDashboard;
   stats?: { users: number; hosts: number } | null;
   demoAdminEnabled?: boolean;
 };

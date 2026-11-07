@@ -401,7 +401,7 @@ export class DemoStore {
         b.status = 'completed';
         b.sessionStatus = 'completed';
         this.ledger(b, 'host_earning', b.total - b.commission, now);
-        this.ledger(b, 'commission', b.commission, now);
+        if (b.commission > 0) this.ledger(b, 'commission', b.commission, now);
       } else if (action === 'no_show') {
         host(l);
         if (

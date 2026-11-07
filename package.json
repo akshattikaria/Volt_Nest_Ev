@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "test:db": "bash scripts/test-postgres.sh",
     "format": "prettier --write src tests e2e scripts *.ts *.mts *.mjs *.json *.md docs",
-    "test:public": "node scripts/verify-public-demo.mjs"
+    "test:public": "node scripts/verify-public-demo.mjs",
+    "test:prelaunch": "playwright test --config=playwright.prelaunch.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.3",
@@ -29,6 +30,8 @@
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "tailwind-merge": "^3.3.0",
     "tailwindcss": "^4.1.0",
     "zod": "^4.1.0"

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   ArrowUpRight,
   Bolt,
+  BookOpen,
   ChevronDown,
   Compass,
   LayoutDashboard,
@@ -37,7 +38,7 @@ export function Shell({
         <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-lime-300" />
         {mode === 'demo'
           ? 'A little preview of a greener journey. Fictional chargers. Simulated payments only.'
-          : 'Prelaunch · Join the waitlist. Real paid bookings are disabled.'}
+          : 'Prelaunch · Zero booking commission. Reservations are not open yet.'}
         <Link href="/how-it-works" className="ml-3 underline underline-offset-4">
           How it works <ArrowUpRight size={11} className="inline" />
         </Link>
@@ -64,8 +65,8 @@ export function Shell({
               Find a charger
             </Link>
             <Link href="/how-it-works">How it works</Link>
-            <Link href="/host">Become a host</Link>
-            <Link href="/faq">FAQs</Link>
+            <a href="/host">Become a host</a>
+            <Link href="/guides">Charging guides</Link>
           </nav>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-1.5 text-[11px] text-stone-500 xl:flex">
@@ -73,7 +74,7 @@ export function Shell({
               Made for India
             </span>
             <Button asChild variant="outline" className="hidden sm:inline-flex">
-              <Link href={user ? '/dashboard' : '/login'}>
+              <a href={user ? '/dashboard' : '/login'}>
                 {user ? (
                   <>
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#e4edd9] text-xs">
@@ -83,9 +84,9 @@ export function Shell({
                     <ChevronDown size={14} />
                   </>
                 ) : (
-                  'Explore the demo'
+                  mode === 'demo' ? 'Explore the demo' : mode === 'preview' ? 'Coming soon' : 'Sign in'
                 )}
-              </Link>
+              </a>
             </Button>
             <button
               className="rounded-lg p-2 lg:hidden"
@@ -104,23 +105,23 @@ export function Shell({
           >
             {[
               ['Find a charger', '/explore'],
-              ['My bookings', '/bookings'],
+              ...(mode === 'demo' ? [['My bookings', '/bookings']] : [['Charging guides', '/guides']]),
               ['Host dashboard', '/host'],
-              ['Admin demo', '/admin'],
+              [mode === 'demo' ? 'Admin demo' : 'Administration', '/admin'],
               ['How it works', '/how-it-works'],
               ['Join the waitlist', '/waitlist'],
-              [user ? 'Switch demo account' : 'Sign in', '/login'],
+              [user ? mode === 'demo' ? 'Switch demo account' : 'Account settings' : 'Sign in', user && mode !== 'demo' ? '/account' : '/login'],
             ]
               .filter(([, href]) => href !== '/admin' || allowDemoAdmin || user?.role === 'admin')
               .map(([name, href]) => (
-                <Link
+                <a
                   key={href}
                   href={href}
                   onClick={() => setOpen(false)}
                   className="rounded-lg px-4 py-3 hover:bg-stone-50"
                 >
                   {name}
-                </Link>
+                </a>
               ))}
             {user && (
               <button
@@ -147,13 +148,16 @@ export function Shell({
             <span className="mx-3">/</span>Good energy. Shared.
             <p className="mt-2 max-w-lg text-[11px] leading-relaxed">
               A marketplace connecting drivers with independent hosts. Hosts provide and operate the
-              charging facilities. All demo locations are fictional.
+              charging facilities. {mode === 'demo' ? 'All demo locations are fictional.' : 'No VoltNest booking commission. Charging fees will be paid directly to hosts when reservations launch.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-5">
             <Link href="/waitlist">Join the waitlist</Link>
             <Link href="/privacy">Privacy & safety</Link>
+            <Link href="/guides">Charging guides</Link>
             <Link href="/faq">Help & FAQs</Link>
+            <Link href="/contact">Contact</Link>
+            <Link href="/terms">Terms</Link>
             <span>© {new Date().getFullYear()} VoltNest</span>
           </div>
         </div>
@@ -164,20 +168,20 @@ export function Shell({
       >
         {[
           [Compass, 'Explore', '/explore'],
-          [Ticket, 'Bookings', '/bookings'],
+          mode === 'demo' ? [Ticket, 'Bookings', '/bookings'] : [BookOpen, 'Guides', '/guides'],
           [Bolt, 'Host', '/host'],
           [LayoutDashboard, 'Account', '/dashboard'],
         ].map(([Icon, label, href]) => {
           const I = Icon as typeof Compass;
           return (
-            <Link
+            <a
               key={String(href)}
               href={String(href)}
               className={`flex min-w-16 flex-col items-center gap-1 rounded-lg p-1 text-[10px] ${path.startsWith(String(href)) ? 'text-teal-800' : 'text-stone-500'}`}
             >
               <I size={20} />
               {String(label)}
-            </Link>
+            </a>
           );
         })}
       </nav>

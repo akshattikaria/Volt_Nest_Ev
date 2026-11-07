@@ -19,7 +19,8 @@ const browser = await chromium.launch({
   args: ['--no-sandbox'],
 });
 try {
-  const context = await browser.newContext();
+  const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
+  const context = await browser.newContext(proxy ? {proxy:{server:proxy}} : {});
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -76,8 +77,8 @@ try {
   await page.getByRole('button', { name: 'Complete charging session' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm', exact: true }).click();
   await page.getByRole('heading', { name: 'Good energy, all done.' }).waitFor();
-  assert.equal(await page.getByText('₹176', { exact: true }).isVisible(), true);
-  assert.equal(await page.getByText('₹24', { exact: true }).isVisible(), true);
+  assert.equal(await page.getByText('₹200', { exact: true }).isVisible(), true);
+  assert.equal(await page.getByText('₹0', { exact: true }).isVisible(), true);
   await page.getByRole('link', { name: 'Transaction receipt' }).click();
   await page.getByText('Simulated transaction receipt', { exact: true }).waitFor();
   assert.deepEqual(errors, []);

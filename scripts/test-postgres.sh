@@ -10,10 +10,17 @@ trap cleanup EXIT
 docker_local info --format '{{.ServerVersion}}' >/dev/null
 docker_local run --rm -d --name "$container" -e POSTGRES_PASSWORD=local-disposable-test -e POSTGRES_DB=voltnest_test postgres:17-alpine >/dev/null
 for attempt in {1..30}; do
-  if docker_local exec "$container" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+  if docker_local exec "$container" psql -U postgres -d voltnest_test -Atqc 'select 1' >/dev/null 2>&1; then break; fi
   sleep 1
 done
 run_sql() { docker_local exec -i "$container" psql -X -q -U postgres -d voltnest_test -v ON_ERROR_STOP=1; }
 run_sql < tests/postgres-bootstrap.sql
-for migration in supabase/migrations/*.sql; do run_sql < "$migration"; done
+for migration in supabase/migrations/20261019*.sql; do run_sql < "$migration"; done
+# Historical simulator guarantees against its original schema, then upgrade in place.
 run_sql < tests/postgres.test.sql
+run_sql < tests/postgres-upgrade-fixture.sql
+for migration in supabase/migrations/*.sql; do
+  case "$migration" in *20261019*) continue ;; esac
+  run_sql < "$migration"
+done
+run_sql < tests/postgres-v2.test.sql

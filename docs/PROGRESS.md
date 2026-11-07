@@ -1,51 +1,42 @@
 # Implementation and verification record
 
-Date: 19 October 2026 (India time). No public deployment or paid service purchase was performed.
+Recovery record: 7 November 2026 (India time). This is a coding-only v2 upgrade. No production deployment, paid service purchase, advertising activation or live charging launch is performed by this release.
 
-## Delivered phases
+## Published MVP baseline
 
-1. Foundation — Next.js App Router, TypeScript, Tailwind, reusable shadcn/ui Button foundation, teal/sage design tokens, original illustrations, responsive header/mobile navigation, loading/error/empty states, accessible form feedback, visual toasts and native confirmation dialogs.
-2. Discovery — fictional Mumbai, Pune, Bengaluru and Delhi listings; search/technical/price filters; geolocation city selection; interactive Leaflet map with OpenStreetMap tiles and approximate pins; listing details and slot selection.
-3. Booking — atomic server-backed SQLite holds, overlap triggers, expiry, immutable price/policy quote, server-verified HMAC simulator events, deposit/balance idempotency, cancellations/refunds/no-shows/host failures, driver code, host check-in/start/completion, receipts and history.
-4. Marketplace — signed isolated local demo workspaces, driver/host/admin personas, dual-purpose real account design, host create/edit/pause, manual requests, driver history, Supabase SSR Auth + refresh proxy, Storage integration and normalized PostgreSQL migrations/RPCs.
-5. Administration — restricted moderation, booking/payment/refund review, estimated earnings/commission, consent-based deduplicated waitlist, basic abuse controls, protected admin assignment and prelaunch booking gate.
-6. Quality — unit/integration, independent-process concurrency, actual PostgreSQL RLS/migration tests, desktop/mobile browser journeys, production build/smoke test and deployment/security documentation.
+The original MVP source was published to GitHub main at e7965a2d520560242a5b18ef303f44f74ce8e28b and deployed to Render Free on 19 October 2026. It includes fictional four-city discovery, Leaflet maps, the complete SQLite-backed simulated booking/payment journey, host tools, restricted administration and Supabase migration foundations. The public site was verified at that release; this recovery record does not claim a new live-site check.
 
-A Git repository was initialized after the original empty-workspace implementation. Final stable source and docs are committed locally. Nothing was pushed.
+## v2 implementation being recovered
 
-## Successfully executed
+- Explicit preview/demo/Supabase runtimes with no silent production fallback to fictional data.
+- Zero commission for new simulator policies; historical financial snapshots remain unchanged. Future charging fees will be paid directly to hosts.
+- Production prelaunch screens and dashboards; real reservation, payment and charging mutations stay closed.
+- Account confirmation/recovery/reset, profile preferences, saved chargers, export, waitlist withdrawal and deletion-request queue.
+- Partial private host drafts, multi-photo sanitation, weekly schedules, approximate map selection, review reasons and revisions.
+- Operator-provisioned, MFA-protected administration; additive RLS/RPC upgrades and protected anonymous lead submission.
+- Shareable paginated discovery, original guides, public policies, mode-aware metadata and optional AdSense/consent adapters disabled by default.
+- CI, readiness checks and configuration/deployment documentation.
 
-| Check                          | Result                                                                                                                           |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run typecheck`            | Passed                                                                                                                           |
-| `npm run lint`                 | Passed, no findings                                                                                                              |
-| `npm test`                     | 38 tests passed across 2 files                                                                                                   |
-| `npm run test:db`              | All three migrations applied to PostgreSQL 17; 39 assertions passed                                                              |
-| `npm run build`                | Passed on Next.js 16.4.2 / React 19.3.1 / Node 24.19                                                                             |
-| `npm run test:e2e`             | 14 passed: 7 journeys at desktop and Pixel 7 viewport sizes                                                                      |
-| Production-built browser smoke | Login, future slot, deposit, confirmation and successful callback replay worked; 12 map tiles loaded; no uncaught browser errors |
-| `npm audit --omit=dev`         | 0 reported runtime dependency vulnerabilities at execution time                                                                  |
+## Historical checks before the environment reset
 
-Browser journeys cover discovery/filters/map/navigation, deposit + balance + code verification + session completion + receipt, failed payment/replay/retry + cancellation/refund, waitlist/admin denial/moderation, host listing creation/edit/review status, manual host rejection/full refund, same-origin enforcement and separate browser-workspace isolation.
+These results were executed against the earlier v2 working tree. They must not be treated as verification of recovered bytes until rerun:
 
-Database checks execute with actual anonymous/authenticated PostgreSQL roles: no metadata admin escalation or direct financial writes, own profile/listing visibility, no cross-owner edits, private waitlist, Storage folder ownership policy, prelaunch gate, overlap constraint, idempotency, price/deposit calculations including 50%, full refund, expiry, residential coordinate rounding and access to disabled listings only for previously booked drivers/owners/admins. The Storage schema is a test harness; its HTTP service is not included.
+| Check | Earlier result |
+| --- | --- |
+| TypeScript and lint | Passed during integration |
+| Unit/SSR tests | 69 passed |
+| Production build | Passed with APP_MODE=preview |
+| Disposable PostgreSQL migration/RLS tests | 104 assertions passed in the database agent's final run, including 39 legacy assertions and upgrade-preservation cases |
+| Desktop/mobile Playwright | Incomplete: discovery/content cases passed, but integration exposed a local same-origin regression rejecting demo login; a fix and regression tests were prepared and need verification |
 
-## Bugs found and corrected
+The environment restart removed the unpublished working tree. Source is being reconstructed from recorded write operations and checkpointed on a separate branch. **Current recovery validation is pending.** The final release must update this record with fresh checks and their actual results.
 
-- SQLite insert trigger ran before UPSERT conflict handling, falsely blocking payment state updates. It now excludes the current booking and independently protects inserts and updates.
-- Next.js 16 dev-origin restrictions blocked hydration on 127.0.0.1. The explicit local allowed-origin configuration restores development interactivity.
-- Request origin checking initially used Next's normalized URL host. It now checks the incoming Host origin (or optional explicit APP_ORIGIN) so loopback and deployed hosts work without disabling CSRF checks.
-- Rapid map filter changes triggered Leaflet animation cleanup errors. Animation was disabled and map resize/cleanup is observed.
-- A booked driver lost the listing after admin disabling. Their booking now retains listing access while public discovery excludes the facility.
-- A 100% configured deposit would have created an unnecessary zero-value balance stage. Full deposits mark payment paid directly; earnings/commission skip zero-value ledger entries.
-- Host earnings are scoped to their own hosted bookings when the same real user also drives.
-- Browser tests were corrected to wait for checkout navigation and target headings instead of Next's duplicate route-announcement text.
+## Required verification after recovery
 
-## Not verified or intentionally limited
+Run TypeScript, lint, unit/SSR tests, preview production build, both sequential desktop/mobile browser suites and the disposable PostgreSQL harness. Verify the local-origin fix without weakening production CSRF checks. Verify branch/tree publication and leave main and the existing Render Blueprint untouched.
 
-- No external Supabase credentials were available. Hosted email confirmation/delivery, password login/session refresh, live Storage HTTP upload behavior and Vercel deployment have not been executed. Database migrations/RLS/RPCs were executed locally against PostgreSQL with a Supabase-shaped auth/storage harness.
-- The complete interactive booking demonstration runs locally with SQLite; do not present it as production PostgreSQL persistence. Vercel should use Supabase prelaunch mode, with booking creation disabled.
-- No real provider, money collection, redistribution, payouts, GST invoice, electrical verification, charger telemetry or operational energy guarantee exists.
-- Daily repeating schedules, one connector and one cover photo per listing; no per-day exceptions, private exact-address sharing, automatic manual-request timeout, notifications, full dispute resolution, self-service deletion/account recovery or emergency support.
-- Waitlist rate limits are basic prototype controls; public acquisition needs edge controls/CAPTCHA, a real privacy contact and retention/deletion operations.
-- No comprehensive accessibility audit, hosted provider penetration test or external legal/payment/safety review is claimed.
+## External activation gates
+
+No hosted Supabase account is configured. Hosted email/Auth refresh/recovery, actual Storage HTTP policy behavior, SMTP and CAPTCHA need credential-backed QA later. Local PostgreSQL uses a Supabase-shaped test harness; it does not prove hosted services work. AdSense approval, live CMP configuration, ad serving and revenue are unverified and disabled.
+
+Real reservations, live payment collection, payouts, physical charger verification, private residential-address exchange, hardware control and incident-response operations are not activated. Deletion requests require an operator to execute cleanup and record the outcome. Real contact/retention/support policies must be supplied before actual customer acquisition.

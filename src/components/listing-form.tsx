@@ -6,7 +6,9 @@ import { ArrowLeft, Upload } from 'lucide-react';
 import { Listing, listingSchema } from '@/lib/domain';
 import { Button } from './ui/button';
 import { Feedback, useMutation } from './actions';
-export function ListingForm({ listing, mode }: { listing?: Listing; mode: string }) {
+import { HostApplicationForm } from './host-application-form';
+import type { HostApplication } from '@/lib/prelaunch';
+function DemoListingForm({ listing, mode }: { listing?: Listing; mode: string }) {
   const router = useRouter(),
     m = useMutation();
   const [image, setImage] = useState(listing?.image ?? '/images/courtyard.svg'),
@@ -316,4 +318,8 @@ function Field({
       <input className="mt-2" name={name} defaultValue={value} {...props} />
     </label>
   );
+}
+
+export function ListingForm(props: { listing?: Listing; application?: HostApplication; mode: string }) {
+  return props.mode === 'demo' ? <DemoListingForm listing={props.listing} mode={props.mode} /> : <HostApplicationForm application={props.application} mode={props.mode} />;
 }

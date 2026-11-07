@@ -52,8 +52,8 @@ describe('Integer accounting', () => {
       total: 20000,
       deposit: 6000,
       balance: 14000,
-      commission: 2400,
-      host: 17600,
+      commission: 0,
+      host: 20000,
     }));
   it('supports a 50% deposit', () => expect(pricing(20000, 50).balance).toBe(10000));
   it('rounds paise once and conserves total', () => {

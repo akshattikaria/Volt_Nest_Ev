@@ -1,13 +1,33 @@
-# Security notes and verification boundary
+# Security boundaries
 
-- Real payments are absent. Local successful outcomes become HMAC-signed simulator events, verified in the backend against booking, amount and idempotency key. Replay does not add a payment or ledger entry. There is no public webhook endpoint accepting an unsigned financial status. PostgreSQL simulation is a distinct authenticated, schema-labeled RPC for engineering testing; all records are constrained simulated. Replace it with a provider-confirmed server event before enabling a real market.
-- Money and booking transitions are server authoritative. SQLite uses `BEGIN IMMEDIATE`, a busy timeout, overlap triggers and unique payment keys. PostgreSQL uses transactions, locks, a partial GiST exclusion constraint, unique successful payment stages, RLS and restricted RPCs.
-- Booking, payment and charging-session states are separate. Completion alone creates earnings and commission estimates. A cancelled/refunded session never produces a payout. Ledger receipt entries are append-only to app users; this is an audit/event ledger, not a full double-entry accounting system or tax invoice.
-- HTTP-only, SameSite signed demo cookies isolate workspaces. Demo admin is selectable only in private non-production development and cannot authorize anything in Supabase. Public/production demo requests cannot obtain an admin persona, load the admin page or invoke moderation. Existing signed admin demo cookies are suppressed on those deployments. Demo cookies are not a production identity system. Set `SESSION_SECRET` for production-built demos; the app fails closed if it is missing when signing/reading a session.
-- Supabase uses `auth.getUser()` and database authorization. Admin flags are not writable by users or derived from registration metadata. A user may be both a driver and host.
-- Mutations require an exact same-origin browser Origin header; request sizes and form values are checked. Supabase RPC constraints enforce important invariants even when the web app is bypassed. Direct waitlist RPC calls are protected only by a global hourly backstop, consent and constraints; add edge rate controls/CAPTCHA for public traffic. Local caps are per workspace and can be bypassed with a fresh workspace, so local demo is not an abuse-resistant public service.
-- Public pins are approximate; residential coordinates are rounded again in backend/database writes. No private-address vault exists yet. Public access conditions must not contain secrets.
-- HTTPS photos are loaded by the browser (`unoptimized` Next Image); the app does not fetch arbitrary URLs on the server. Uploads accept JPEG/PNG/WebP and have size/owner-path restrictions. Multi-photo galleries, content scanning, EXIF stripping and retention are future work.
-- RLS and schema behavior are tested on disposable PostgreSQL. Hosted Supabase Auth email delivery, actual Storage service behavior, provider operational configuration and account recovery need credential-backed QA before external users.
-- Error responses do not expose stack traces; security headers disable framing and MIME sniffing. A strict CSP, admin MFA, centralized rate limits, security monitoring and dependency update automation remain launch hardening tasks.
-- Disputes are flags for review, without a resolution/settlement workflow. No physical safety guarantees, emergency support, KYC, host insurance verification or payment redistribution legality is implied.
+## Identity and authorization
+
+Supabase sessions are validated server-side with auth.getUser and refreshed in the proxy. Authentication cookies are HTTP-only, SameSite and secure in production. Users cannot grant themselves admin through profile or registration metadata. Administrative SQL/RLS operations require both an operator-provisioned admin flag and AAL2. Private pages and APIs are excluded from indexing and shared caching.
+
+The fictional demo has signed, HTTP-only workspace cookies; these never authorize Supabase access. Production-built demos deny admin impersonation. Preview has no identity or data-write fallback. Production mode must be explicitly configured.
+
+## Input and public writes
+
+Mutations require exact configured same-origin requests. Actual streamed body limits are enforced rather than trusting Content-Length. Zod validates HTTP inputs and database functions validate critical constraints independently. Authentication CAPTCHA is verified by Supabase exactly once; public lead forms use independent server verification. Missing production configuration fails closed.
+
+Anonymous waitlist writes use a service-only function after verification and durable source/global rate checks; raw anonymous RPC access cannot bypass that boundary. Source IPs are HMAC-hashed with a server secret; the deployment must overwrite trusted proxy headers. CAPTCHA, rate limits and monitoring are layered controls, not guarantees.
+
+## Photos and data minimization
+
+New images are decoded and re-encoded as bounded WebP, stripping EXIF and rejecting unsupported/animated/oversized content. Users cannot directly upload unsanitized objects through Storage policies. Draft assets live in a private bucket; owners and authorized admins can view them, and only references belonging to approved applications/listings become eligible for public signed URLs. Legacy previously public images remain to avoid destructive link changes; new uploads to that legacy bucket are prohibited.
+
+Residential public coordinates are approximate. Do not collect private entry codes, precise residential addresses, identity documents or unrelated sensitive information in listing descriptions. Content approval does not certify physical charger safety or functionality.
+
+## Charging and history
+
+Production prelaunch rejects all booking/payment/session mutation paths. Future charging fees are paid directly to hosts; this release collects no real money and does not verify external payments. The isolated simulator retains backend-authoritative holds, idempotent payment simulations and an audit ledger. Historical financial snapshots remain unchanged; zero commission applies prospectively.
+
+## Browser and advertising
+
+A per-response nonce CSP constrains scripts, framing, connections and form targets. Required map/image/CAPTCHA sources are explicit where applicable. Advertising is disabled by default, limited to anonymous public content and gated by Google CMP signals plus the site's preference. Private navigation loads a new document. Hosted CMP/AdSense integration and exact CSP needs require live QA before activation; no custom preference widget is claimed to be a certified CMP.
+
+## Privacy and operations
+
+Account exports are owner-scoped and exclude privileged secrets. Deletion/export requests create an authenticated reviewable queue; a request is not a promise that data was already deleted. Operators must actually execute approved deletion/retention work, including Storage cleanup, and record the outcome. Waitlist withdrawal requires an authenticated account with the same verified email. No marketing email worker is supplied.
+
+Use real contact/retention information before collection, inspect provider quotas and logs, keep encrypted backups outside Git and rehearse restore. Never log tokens, passwords, QR enrollment secrets, raw images or personal-data payloads. Hosted Auth, SMTP, Storage/CAPTCHA QA remains necessary even after local SQL tests pass.

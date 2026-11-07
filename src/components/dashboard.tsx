@@ -15,7 +15,8 @@ import { Snapshot, POLICY, dateLabel, money } from '@/lib/domain';
 import { Button } from './ui/button';
 import { ActionButton, api } from './actions';
 import { useRouter } from 'next/navigation';
-export function Dashboard({
+import { PrelaunchDashboard, PrelaunchAdmin } from './prelaunch-dashboard';
+function DemoDashboard({
   snapshot: s,
   kind = 'driver',
 }: {
@@ -268,10 +269,10 @@ export function Dashboard({
     </div>
   );
 }
-export function Admin({ snapshot: s }: { snapshot: Snapshot }) {
+function DemoAdmin({ snapshot: s }: { snapshot: Snapshot }) {
   return (
     <>
-      <Dashboard snapshot={s} kind="admin" />
+      <DemoDashboard snapshot={s} kind="admin" />
       <div className="page !pt-0">
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="panel p-6">
@@ -389,4 +390,11 @@ export function Admin({ snapshot: s }: { snapshot: Snapshot }) {
       </div>
     </>
   );
+}
+
+export function Dashboard(props: { snapshot: Snapshot; kind?: 'driver' | 'host' | 'admin' }) {
+  return props.snapshot.mode === 'demo' ? <DemoDashboard {...props} /> : <PrelaunchDashboard {...props} />;
+}
+export function Admin({ snapshot }: { snapshot: Snapshot }) {
+  return snapshot.mode === 'demo' ? <DemoAdmin snapshot={snapshot} /> : <PrelaunchAdmin snapshot={snapshot} />;
 }

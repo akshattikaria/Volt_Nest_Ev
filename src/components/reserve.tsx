@@ -16,7 +16,19 @@ import {
 } from '@/lib/domain';
 import { Button } from './ui/button';
 import { Feedback, useMutation } from './actions';
-export function Reserve({
+export function Reserve(props: { listing: Listing; user: User | null; mode: string }) {
+  if (props.mode !== 'demo') return (
+    <section className="panel p-6 lg:sticky lg:top-6" aria-label="Prelaunch reservations">
+      <span className="eyebrow">Preparing for launch</span>
+      <h2 className="my-4 text-2xl font-semibold">A future place to plug in.</h2>
+      <p className="text-sm leading-7 muted">This host-declared charging space is not accepting reservations yet. Availability and charging equipment have not been physically verified by VoltNest.</p>
+      <div className="my-5 rounded-xl bg-teal-50 p-4 text-sm leading-6 text-teal-900">Zero VoltNest booking commission. When reservations launch, charging fees will be paid directly to the host. We collect no charging payments or deposits.</div>
+      <Button asChild className="w-full"><Link href="/waitlist">Get launch updates <ArrowRight size={16} /></Link></Button>
+    </section>
+  );
+  return <DemoReserve {...props} />;
+}
+function DemoReserve({
   listing: l,
   user,
   mode,

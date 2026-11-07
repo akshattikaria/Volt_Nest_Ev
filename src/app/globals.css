@@ -204,3 +204,13 @@ h3 {
     break-inside: avoid;
   }
 }
+
+/* Clear keyboard focus across links, icon controls and disclosure summaries. */
+a:focus-visible, button:focus-visible, summary:focus-visible {
+  outline: 2px solid #28735c;
+  outline-offset: 4px;
+  border-radius: 5px;
+}
+html { scroll-padding-top: 20px; }
+summary::marker { color: #28735c; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }

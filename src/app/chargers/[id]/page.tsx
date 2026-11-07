@@ -2,13 +2,13 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Car, Check, Clock, MapPin, ShieldCheck, Zap } from 'lucide-react';
-import { getSnapshot } from '@/lib/server/repository';
+import { getListing } from '@/lib/server/repository';
+import { context } from '@/lib/server/context';
 import { Reserve } from '@/components/reserve';
 import { TrustNote } from '@/components/shell';
 export default async function ListingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const s = await getSnapshot(),
-    l = s.listings.find((l) => l.id === id);
+  const [s, l] = await Promise.all([context(), getListing(id)]);
   if (!l) return notFound();
   return (
     <div className="page">
@@ -58,6 +58,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
                 : 'Host-provided image · Not physically verified'}
             </span>
           </div>
+          {(l.photos?.length ?? 0) > 1 && <div className="mt-3 grid grid-cols-3 gap-3" aria-label="Host-provided charger photos">{l.photos!.slice(1).map((photo,i)=><a key={photo} href={photo} target="_blank" rel="noreferrer" className="relative h-28 overflow-hidden rounded-xl"><Image src={photo} alt={`Host-provided photo ${i+2} of ${l.name}`} fill sizes="200px" className="object-cover" unoptimized /></a>)}</div>}
           <div className="my-6 grid grid-cols-3 gap-3">
             {[
               [Zap, `${l.power} kW`, `${l.current} power`],
@@ -104,8 +105,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
             <div>
               <h2 className="mb-3 text-lg font-semibold">Hours & access</h2>
               <p className="text-xs leading-6 text-stone-600">
-                Daily · {String(l.opens).padStart(2, '0')}:00–
-                {l.closes === 24 ? '24' : String(l.closes).padStart(2, '0')}:00 IST
+                {l.schedules?.length ? l.schedules.map(day => <span className="block" key={day.day}>{['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][day.day]} · {String(Math.floor(day.opens/60)).padStart(2,'0')}:{String(day.opens%60).padStart(2,'0')}–{String(Math.floor(day.closes/60)).padStart(2,'0')}:{String(day.closes%60).padStart(2,'0')} IST</span>) : <>Daily · {String(l.opens).padStart(2, '0')}:00–{l.closes === 24 ? '24' : String(l.closes).padStart(2, '0')}:00 IST</>}
                 <br />
                 {l.access}
               </p>
