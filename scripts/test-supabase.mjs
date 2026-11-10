@@ -30,6 +30,17 @@ const run = async (bin, args, log) => {
     proc.on('exit', resolve);
   });
   if (log) await writeFile(resolve(cache, log), text, { mode: 0o600 });
+  if (code !== 0) {
+    const safe = text
+      .split(/\r?\n/)
+      .filter(
+        (line) =>
+          /error|failed|invalid|unexpected|no space|refused|unhealthy/i.test(line) &&
+          !/token|key|password|secret|authorization|eyJ|sb_secret|postgres(?:ql)?:\/\//i.test(line),
+      )
+      .slice(-12);
+    for (const line of safe) console.error(line.slice(0, 400));
+  }
   if (code !== 0)
     throw new Error(
       `${bin} failed (${code}). Inspect the ignored local integration log; provider secrets are not printed.`,
@@ -57,6 +68,10 @@ try {
     );
   await mkdir(resolve(cache, 'supabase'), { recursive: true });
   let config = await readFile(resolve(root, 'supabase/config.toml'), 'utf8');
+  if (/\[auth\.email\.smtp\]|\[auth\.hook\.send_email\]/.test(config))
+    throw new Error(
+      'Integration tests require local email capture; custom SMTP or email hooks are refused.',
+    );
   config = config
     .replace('project_id = "voltnest"', `project_id = "${project}"`)
     .replaceAll('54321', '54331')
@@ -97,7 +112,22 @@ try {
     [...cli, 'status', '--workdir', cache, '--output', 'json'],
     'stack-status.json',
   );
-  const status = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+  const parsedStatus = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+  function findStatus(value) {
+    if (!value || typeof value !== 'object') return null;
+    if (value.API_URL || value.api_url) return value;
+    for (const child of Object.values(value)) {
+      const result = findStatus(child);
+      if (result) return result;
+    }
+    return null;
+  }
+  const status = findStatus(parsedStatus);
+  if (!status) {
+    console.error('Unexpected status field names:', Object.keys(parsedStatus).join(', '));
+    throw new Error('Local CLI did not return its API configuration.');
+  }
+
   const api = status.API_URL ?? status.api_url;
   const anon = status.ANON_KEY ?? status.anon_key ?? status.PUBLISHABLE_KEY;
   const service = status.SERVICE_ROLE_KEY ?? status.service_role_key ?? status.SECRET_KEY;

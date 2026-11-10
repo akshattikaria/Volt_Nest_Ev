@@ -30,3 +30,5 @@ Copy `.env.example` to `.env.local` and keep `APP_MODE=preview`. `npm run dev` o
 Live reservations, external payment attestations, host contact/address exchange, incident response, support SLAs, metered charging, hardware control and legal operating policies are not activated in this release. Drivers will pay hosts directly when a separately reviewed reservation launch is implemented. Changing the revenue model does not make fictional payment verification suitable for real money.
 
 Configuration note: set NEXT_PUBLIC values before building and rebuild after changing them. A runtime-only environment change does not update browser bundles. Saved chargers are limited to 100 per account; host applications are limited to ten per account.
+
+Local service testing uses the pinned Supabase CLI 3.0.0 runner, which matches the supplied [local_smtp] configuration. Run npm run test:integration in a Docker-capable coding environment; do not point the disposable suite at a hosted project. Notification delivery is in-app only until a separate mail adapter is configured and tested.

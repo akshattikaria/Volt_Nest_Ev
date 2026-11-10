@@ -74,3 +74,11 @@ See [setup and launch gates](docs/V2-SETUP.md), [database instructions](docs/DAT
 Next.js App Router, TypeScript, React, Tailwind, Radix/shadcn-style primitives, Supabase, Leaflet/OpenStreetMap tiles, Zod, Vitest and Playwright. Prices use integer paise; schedules use Asia/Kolkata. Dependencies are locked in `package-lock.json`.
 
 No production deployment, paid service, live gateway, payout, advertiser portal, charger hardware integration or background marketing email system is introduced by this release. The weekly maintenance checklist is in [operations](docs/V2-SETUP.md).
+
+## Account notifications and service integration tests
+
+Signed-in Supabase users have a private `/notifications` inbox and unread bell. Application submissions and privacy requests notify administrators; review outcomes notify the owner. Administrative inbox data requires MFA. Read controls, cursor pagination and event deduplication are enforced by the database. See [notification behavior and privacy](docs/NOTIFICATIONS.md).
+
+`npm run test:integration` starts an isolated, disposable local Supabase project with real Auth, PostgreSQL, Storage and Mailpit email capture, then runs browser/API journeys. It requires Docker, Playwright Chromium and enough disk for the full service images. It never uses a hosted project or real email recipients. The CI workflow runs this suite separately from the fast unit/database checks. See [local integration instructions](docs/LOCAL-INTEGRATION.md).
+
+Notification email templates are prepared but no notification sender is active. Authentication email tests use local capture only. No real reservation, payment or advertising activation is introduced by this sprint.

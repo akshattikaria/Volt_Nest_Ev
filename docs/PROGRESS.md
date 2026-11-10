@@ -1,6 +1,6 @@
 # Implementation and verification record
 
-Verified 7 November 2026 (India time). VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
+Latest verification: 10 November 2026 (India time). The original v2 verification was 7 November. VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
 
 ## Implemented
 
@@ -22,8 +22,8 @@ All results below were rerun against the recovered and integrated v2 source, aft
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | TypeScript                                                | Passed                                                                                                       |
 | ESLint                                                    | Passed                                                                                                       |
-| Vitest unit/security/SSR tests                            | 76 passed in 8 files                                                                                         |
-| Disposable PostgreSQL migration/RLS/RPC/upgrade tests     | 111 assertions passed, including 39 original-engine checks                                                   |
+| Vitest unit/security/SSR tests                            | 94 passed in 10 files                                                                                        |
+| Disposable PostgreSQL migration/RLS/RPC/upgrade tests     | 165 assertions passed, including 39 original-engine checks and 54 notification checks                        |
 | Desktop/mobile demo and public-content Playwright suite   | 18 passed                                                                                                    |
 | Desktop/mobile credential-free prelaunch Playwright suite | 6 passed                                                                                                     |
 | Production build                                          | Passed with APP_MODE=preview                                                                                 |
@@ -45,3 +45,13 @@ Do not merge/sync the new render.yaml until intentionally replacing the demo. Re
 No hosted Supabase, SMTP, CAPTCHA or AdSense account is configured. Hosted Auth email/refresh/recovery, actual Storage HTTP policies and provider configuration require credential-backed QA later. The disposable SQL harness is not a substitute for those services. AdSense approval, live CMP configuration, ad serving and revenue remain unverified and disabled.
 
 Real reservations, payment collection/payouts, physical charger verification, private residential-address exchange, hardware control and incident-response operations remain outside this prelaunch release. Deletion requests require actual operator cleanup and an audit outcome; no automatic deletion worker is claimed. Real privacy contact, retention/support procedures and provider setup must be completed before customer acquisition. Free hosting can sleep, pause or hit quotas; no uptime guarantee is made.
+
+## Notifications and full service integration sprint — 10 November
+
+The private `/notifications` inbox and unread bell are implemented with transactional application/privacy events, immutable-event deduplication, recipient isolation, administrator MFA, stable pagination and idempotent read controls. Prepared notification email templates perform no delivery. Real notification email sending, advertisements and charging payments remain disabled.
+
+The pinned Supabase CLI 3.0.0 harness starts an isolated project with actual Auth, PostgreSQL, Storage and Mailpit. Two new browser journeys passed against these services in [Quality run 42866207443](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/42866207443): real captured-email confirmation/recovery, changed-password login, profile persistence in a new browser context, token refresh, sanitized private photo upload/access, host revision/publication, real administrator TOTP, and notification delivery/isolation/read behavior. The separate application job passed all 24 existing desktop/mobile journeys, unit checks and production build; the database job passed 165 assertions. No provider account or external email recipient was used.
+
+The coding environment's 7.9GB filesystem could not unpack the full Supabase database/storage images. Its smaller diagnostic did not pass signup and is not counted as service verification. The successful full standard suite in GitHub CI is the authoritative integration result. Temporary diagnostic containers, network, gateway and images were cleaned up. See LOCAL-INTEGRATION.md for repeatable commands and resource requirements.
+
+Hosted SMTP delivery, actual CAPTCHA provider configuration and hosted Supabase operations still require activation QA later. The local Auth bypass is development-only; production verification is not weakened. This remains a draft code release with main and Render untouched.
