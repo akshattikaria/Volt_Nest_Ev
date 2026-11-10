@@ -18,6 +18,7 @@ import {
 import { User } from '@/lib/domain';
 import { Button } from './ui/button';
 import { Toast } from './toast';
+import { NotificationBell } from './notifications';
 export function Shell({
   children,
   user,
@@ -73,6 +74,7 @@ export function Shell({
               <span className="h-1.5 w-1.5 rounded-full bg-teal-700" />
               Made for India
             </span>
+            <NotificationBell enabled={mode === 'supabase' && !!user} />
             <Button asChild variant="outline" className="hidden sm:inline-flex">
               <a href={user ? '/dashboard' : '/login'}>
                 {user ? (
@@ -113,6 +115,7 @@ export function Shell({
                 ? [['My bookings', '/bookings']]
                 : [['Charging guides', '/guides']]),
               ['Host dashboard', '/host'],
+              ...(mode === 'supabase' && user ? [['Notifications', '/notifications']] : []),
               [mode === 'demo' ? 'Admin demo' : 'Administration', '/admin'],
               ['How it works', '/how-it-works'],
               ['Join the waitlist', '/waitlist'],

@@ -16,7 +16,8 @@
     "test:db": "bash scripts/test-postgres.sh",
     "format": "prettier --write src tests e2e scripts *.ts *.mts *.mjs *.json *.md docs",
     "test:public": "node scripts/verify-public-demo.mjs",
-    "test:prelaunch": "playwright test --config=playwright.prelaunch.config.ts"
+    "test:prelaunch": "playwright test --config=playwright.prelaunch.config.ts",
+    "test:integration": "node scripts/test-supabase.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.3",

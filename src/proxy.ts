@@ -67,7 +67,7 @@ export async function proxy(request: NextRequest) {
     }
   }
   if (
-    /^\/(account|admin|auth|login|register|forgot-password|dashboard|host|bookings|transactions)(\/|$)/.test(
+    /^\/(account|admin|auth|login|register|forgot-password|dashboard|host|bookings|transactions|notifications)(\/|$)/.test(
       path,
     )
   )
