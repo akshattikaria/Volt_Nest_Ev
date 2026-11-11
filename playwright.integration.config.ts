@@ -16,6 +16,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3003',
     ...devices['Desktop Chrome'],
+    actionTimeout: 20000,
     trace: 'off',
     screenshot: 'only-on-failure',
     launchOptions: { args: ['--no-sandbox'] },

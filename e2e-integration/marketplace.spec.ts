@@ -414,7 +414,9 @@ test.describe.serial('real local Supabase account and host workflows', () => {
     await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 2 results');
 
     await applications.getByLabel('Search applications', { exact: true }).fill('Persistent local');
-    await applications.getByLabel('Application status', { exact: true }).selectOption('submitted');
+    await applications
+      .getByRole('combobox', { name: 'Application status', exact: true })
+      .selectOption('submitted');
     await applications.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 1 result');
     await expect(applications.getByRole('heading', { name: 'Unrelated queue draft' })).toHaveCount(
@@ -430,9 +432,9 @@ test.describe.serial('real local Supabase account and host workflows', () => {
     await expect(applications.getByLabel('Search applications', { exact: true })).toHaveValue(
       'Persistent local',
     );
-    await expect(applications.getByLabel('Application status', { exact: true })).toHaveValue(
-      'submitted',
-    );
+    await expect(
+      applications.getByRole('combobox', { name: 'Application status', exact: true }),
+    ).toHaveValue('submitted');
     await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 0 results');
     await expect(applications.getByRole('heading', { name: 'Unrelated queue draft' })).toHaveCount(
       0,
@@ -480,7 +482,9 @@ test.describe.serial('real local Supabase account and host workflows', () => {
       await applications.getByRole('button', { name: 'Request changes', exact: true }).click();
       await expect.poll(() => reviewHeld).toBe(true);
       await applications.getByLabel('Search applications', { exact: true }).fill('Unrelated');
-      await applications.getByLabel('Application status', { exact: true }).selectOption('draft');
+      await applications
+        .getByRole('combobox', { name: 'Application status', exact: true })
+        .selectOption('draft');
       await applications.getByRole('button', { name: 'Search', exact: true }).click();
       await expect(
         applications.getByRole('heading', { name: 'Unrelated queue draft', exact: true }),
@@ -500,9 +504,9 @@ test.describe.serial('real local Supabase account and host workflows', () => {
       await expect(applications.getByLabel('Search applications', { exact: true })).toHaveValue(
         'Unrelated',
       );
-      await expect(applications.getByLabel('Application status', { exact: true })).toHaveValue(
-        'draft',
-      );
+      await expect(
+        applications.getByRole('combobox', { name: 'Application status', exact: true }),
+      ).toHaveValue('draft');
       await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 1 result');
       await expect(
         applications.getByRole('heading', { name: 'Unrelated queue draft', exact: true }),
@@ -558,23 +562,37 @@ test.describe.serial('real local Supabase account and host workflows', () => {
 
     const account = await driver.newPage();
     await account.goto(origin + '/account');
-    await account.getByLabel('I’m interested as', { exact: true }).selectOption('host');
-    await account.getByLabel('Vehicle category', { exact: true }).selectOption('none');
+    await account
+      .getByRole('combobox', { name: 'I’m interested as', exact: true })
+      .selectOption('host');
+    await account
+      .getByRole('combobox', { name: 'Vehicle category', exact: true })
+      .selectOption('none');
     await account.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(
       account.getByRole('status').filter({ hasText: 'Your profile has been updated' }),
     ).toBeVisible();
     await account.reload();
-    await expect(account.getByLabel('Vehicle category', { exact: true })).toHaveValue('none');
-    await account.getByLabel('I’m interested as', { exact: true }).selectOption('driver');
-    await expect(account.getByLabel('Vehicle category', { exact: true })).toHaveValue('car');
+    await expect(
+      account.getByRole('combobox', { name: 'Vehicle category', exact: true }),
+    ).toHaveValue('none');
+    await account
+      .getByRole('combobox', { name: 'I’m interested as', exact: true })
+      .selectOption('driver');
+    await expect(
+      account.getByRole('combobox', { name: 'Vehicle category', exact: true }),
+    ).toHaveValue('car');
     await account.getByRole('button', { name: 'Save preferences', exact: true }).click();
     await expect(
       account.getByRole('status').filter({ hasText: 'Your profile has been updated' }),
     ).toBeVisible();
     await account.reload();
-    await expect(account.getByLabel('I’m interested as', { exact: true })).toHaveValue('driver');
-    await expect(account.getByLabel('Vehicle category', { exact: true })).toHaveValue('car');
+    await expect(
+      account.getByRole('combobox', { name: 'I’m interested as', exact: true }),
+    ).toHaveValue('driver');
+    await expect(
+      account.getByRole('combobox', { name: 'Vehicle category', exact: true }),
+    ).toHaveValue('car');
 
     // Revoke a genuine operator privilege, rather than replacing the denial response.
     const adminSnapshot = await (await admin.request.get(origin + '/api/snapshot')).json();
