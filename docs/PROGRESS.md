@@ -1,6 +1,6 @@
 # Implementation and verification record
 
-Latest verification: 10 November 2026 (India time). The original v2 verification was 7 November. VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
+Latest verification: 11 November 2026 (India time). The original v2 verification was 7 November. VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
 
 ## Implemented
 
@@ -16,20 +16,20 @@ Latest verification: 10 November 2026 (India time). The original v2 verification
 
 ## Fresh executed checks
 
-All results below were rerun against the recovered and integrated v2 source, after fixing the issues found during verification.
+Current source checks and explicitly identified earlier v2 smoke checks are recorded below. The sprint notes distinguish executed checks from external activation work.
 
 | Check                                                     | Result                                                                                                       |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | TypeScript                                                | Passed                                                                                                       |
 | ESLint                                                    | Passed                                                                                                       |
-| Vitest unit/security/SSR tests                            | 94 passed in 10 files                                                                                        |
-| Disposable PostgreSQL migration/RLS/RPC/upgrade tests     | 165 assertions passed, including 39 original-engine checks and 54 notification checks                        |
-| Desktop/mobile demo and public-content Playwright suite   | 18 passed                                                                                                    |
-| Desktop/mobile credential-free prelaunch Playwright suite | 6 passed                                                                                                     |
+| Vitest unit/security/SSR tests                            | 97 passed in 11 files                                                                                        |
+| Disposable PostgreSQL migration/RLS/RPC/upgrade tests     | 229 assertions passed, including 39 original-engine, 54 notification and 64 independent admin queue checks   |
+| Desktop/mobile demo and public-content Playwright suite   | 24 cases passed across the existing suite and corrected recovery regressions                                 |
+| Desktop/mobile credential-free prelaunch Playwright suite | 12 passed                                                                                                    |
 | Production build                                          | Passed with APP_MODE=preview                                                                                 |
-| Production-built browser smoke                            | Passed at 1440px and 390px: hydration, nonce CSP, navigation, readiness, closed mutations and no ad requests |
-| OpenStreetMap/Leaflet production smoke                    | Actual tiles downloaded and rendered through the environment's supported proxy                               |
-| Runtime dependency audit                                  | 0 reported vulnerabilities at verification time                                                              |
+| Earlier v2 production-built browser smoke                 | Passed at 1440px and 390px: hydration, nonce CSP, navigation, readiness, closed mutations and no ad requests |
+| Earlier v2 OpenStreetMap/Leaflet production smoke         | Actual tiles downloaded and rendered through the environment's supported proxy                               |
+| Earlier v2 runtime dependency audit                       | 0 reported vulnerabilities at that verification time                                                         |
 | Source secret/forbidden-file scan                         | No known credential patterns or forbidden database/env files found                                           |
 
 Verification caught and corrected a local internal-host/origin mismatch, zero-commission test locator ambiguity, streamed robots metadata locator ambiguity, an administrator privacy-action contract mismatch and misleading image fallback behavior. New database cases cover actual administrator privacy resolution/audit/export and the global lead cap. Browser tests were rerun successfully after the fixes.
@@ -55,3 +55,11 @@ The pinned Supabase CLI 3.0.0 harness starts an isolated project with actual Aut
 The coding environment's 7.9GB filesystem could not unpack the full Supabase database/storage images. Its smaller diagnostic did not pass signup and is not counted as service verification. The successful full standard suite in GitHub CI is the authoritative integration result. Temporary diagnostic containers, network, gateway and images were cleaned up. See LOCAL-INTEGRATION.md for repeatable commands and resource requirements.
 
 Hosted SMTP delivery, actual CAPTCHA provider configuration and hosted Supabase operations still require activation QA later. The local Auth bypass is development-only; production verification is not weakened. This remains a draft code release with main and Render untouched.
+
+## Workflow recovery and independent administration — 11 November
+
+Administrative applications, privacy requests and waitlist entries now have independent pages, totals, search and status filters. Applying or reviewing one queue retains the others' pages. Stable refresh reads the latest requested query even when a review completes late; failed searches can be retried, and authorization-denied refreshes clear previously loaded private rows. The new additive migration leaves existing dashboard clients compatible and requires current administrator status plus AAL2 for every queue read.
+
+Discovery recovers stale shared/history page numbers; filter changes reset pagination. Backend action errors appear inside the active confirmation dialog with retry controls. A single skip link focuses the main content, and mobile navigation supports Escape, outside dismissal, route changes and desktop resizing. Account preferences cannot retain an invalid host-only vehicle value after switching to driver interest. Privacy history now shows the operator outcome separately from the user's original request.
+
+Local checks passed 97 unit tests and all 229 SQL assertions. The first browser run found ambiguous new test selectors and a duplicate skip link; those were corrected. All 18 existing demo journeys, six recovery cases and 12 prelaunch cases then passed across the coordinated runs. The expanded real Supabase suite adds independent queue navigation, applied-filter preservation, genuine administrator access revocation and delayed-review/network-failure recovery; its full-stack CI execution is pending at this checkpoint. No local partial stack is counted as passing service verification. See RELIABILITY.md for behavior and boundaries.

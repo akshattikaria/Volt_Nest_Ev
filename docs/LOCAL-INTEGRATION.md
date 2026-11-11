@@ -24,6 +24,7 @@ Run browser suites sequentially: Next.js uses a project development lock. The in
 - Actual administrator TOTP enrollment and verification. The admin flag is granted only through a fixture SQL statement inside the dedicated disposable database; users cannot promote themselves through the application.
 - Application changes requested, revision, resubmission, approval, and approved-only photo publication.
 - Administrator/host notification delivery, AAL1 exclusion for administrator messages, another user's denied read operation, idempotent mark-read and the rendered inbox.
+- Backend-backed discovery recovery from stale page URLs, independent administrative privacy/waitlist pages with more than 20 entries, review filters retained after mutation, account interest changes and current-role enforcement. Network-failure and latency injections exercise UI recovery while authentication, storage and database operations still use the actual local services.
 
 The application remains in prelaunch throughout; no charging reservation or payment is enabled. All actors have generated `example.invalid` email addresses and generated test passwords.
 

@@ -4,13 +4,14 @@ import { ZodError, z } from 'zod';
 import { appMode, context, ensureDemoWorkspace, setDemoRole, supabase } from '@/lib/server/context';
 import {
   availability,
+  getAdminQueue,
   getSnapshot,
   getPrelaunchDashboard,
   getPublicListings,
   mutate,
 } from '@/lib/server/repository';
 import { DomainError, listingSchema, waitlistSchema } from '@/lib/domain';
-import { profileSchema } from '@/lib/prelaunch';
+import { adminQueueQuerySchema, profileSchema } from '@/lib/prelaunch';
 import { siteConfiguration } from '@/lib/config';
 import {
   limitedBody,
@@ -65,6 +66,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
         }),
       );
     }
+    if (p === 'prelaunch/queue')
+      return json(
+        await getAdminQueue(
+          adminQueueQuerySchema.parse(Object.fromEntries(req.nextUrl.searchParams.entries())),
+        ),
+      );
     if (p === 'availability')
       return json(await availability(req.nextUrl.searchParams.get('id') ?? ''));
     if (p === 'account/export') {

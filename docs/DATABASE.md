@@ -8,6 +8,8 @@ Use a staging Supabase project first. Apply all files in `supabase/migrations/` 
 2. `202610190002_rpc.sql` — original transactional marketplace RPCs.
 3. `202610190003_storage.sql` — original Storage integration.
 4. `202610290001_prelaunch.sql` — additive v2 prelaunch applications, private photo policies, profile interests, saved chargers, privacy requests, protected leads, administrative MFA and revised RPC boundaries.
+5. `202611080001_notifications.sql` — recipient-owned notifications and transactional event delivery.
+6. `202611110001_admin_queues.sql` — independently paginated administrative queues with bounded queries and administrator MFA.
 
 Alternatively review the target project and use the Supabase CLI to apply the complete chain. `supabase/config.toml` prepares a disposable local development stack. Never apply only the v2 migration to an empty database: it upgrades the original schema. Never edit an already-applied migration to change production state.
 
@@ -58,3 +60,9 @@ These tests exercise real PostgreSQL roles, constraints and functions against a 
 ## In-app notification migration
 
 Apply `202611080001_notifications.sql` after the existing v2 migration. It adds a private recipient-owned inbox, transactional application/privacy triggers, immutable event deduplication, administrator MFA restrictions, read/pagination RPCs and currently visible notifications in account exports. Existing historical events are not backfilled. No notification email delivery or external webhook is added. The disposable SQL harness also runs `tests/notifications.test.sql`.
+
+## Independent administrative queues
+
+`202611110001_admin_queues.sql` adds `prelaunch_admin_queue` for applications, privacy requests and waitlist entries. Each queue has its own filters, total and page. A short application queue can no longer prevent an operator from reaching older privacy requests or interests. Counts and rows share a stable statement snapshot, deterministic timestamp/UUID ordering and a maximum page size of 50. Stale pages are clamped to the last current page.
+
+The RPC requires both the administrator profile flag and AAL2 on every call. Anonymous, ordinary-user, weak administrator and revoked administrator access are denied. It uses the caller's ordinary session through the server API; no service-role client is needed. Existing dashboard clients remain compatible. `tests/admin-queues.test.sql` exercises independent pagination, literal search, filters, invalid bounds and authorization against disposable PostgreSQL fixtures.

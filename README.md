@@ -82,3 +82,5 @@ Signed-in Supabase users have a private `/notifications` inbox and unread bell. 
 `npm run test:integration` starts an isolated, disposable local Supabase project with real Auth, PostgreSQL, Storage and Mailpit email capture, then runs browser/API journeys. It requires Docker, Playwright Chromium and enough disk for the full service images. It never uses a hosted project or real email recipients. The CI workflow runs this suite separately from the fast unit/database checks. See [local integration instructions](docs/LOCAL-INTEGRATION.md).
 
 Notification email templates are prepared but no notification sender is active. Authentication email tests use local capture only. No real reservation, payment or advertising activation is introduced by this sprint.
+
+Administrative application, privacy and waitlist queues have independent pagination and filters. Reviews retain the applied view, and account history shows the operator's recorded privacy outcome. Search links recover from stale page numbers; confirmation errors appear inside their dialog; keyboard users can skip repeated navigation and dismiss the mobile menu. See [workflow reliability](docs/RELIABILITY.md).

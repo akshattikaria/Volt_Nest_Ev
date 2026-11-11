@@ -61,7 +61,7 @@ export function Discovery({
     [remote, setRemote] = useState<{ key: string; listings: Listing[]; total: number } | null>(
       null,
     ),
-    [loadError, setLoadError] = useState(''),
+    [failure, setFailure] = useState<{ key: string; message: string } | null>(null),
     [retry, setRetry] = useState(0);
   const filterKey = writeDiscoveryQuery({
     city,
@@ -73,9 +73,19 @@ export function Discovery({
     available,
     view,
   });
-  const page = pagination.key === filterKey ? pagination.page : 1;
+  const filtered = useMemo(
+    () => filterListings(listings, { city, q, connector, vehicle, speed, maxPrice, available }),
+    [listings, city, q, connector, vehicle, speed, maxPrice, available],
+  );
+  const requestedPage = pagination.key === filterKey ? pagination.page : 1;
+  // Local results already have a known total. Shared URLs and deleted listings
+  // must never leave the list on a page that no longer exists.
+  const page = serverSearch
+    ? requestedPage
+    : Math.min(requestedPage, Math.max(1, Math.ceil(filtered.length / 12)));
   const requestKey = `${filterKey}|${page}`;
   const loading = serverSearch && ready && remote?.key !== requestKey;
+  const loadError = failure?.key === requestKey ? failure.message : '';
   function setPage(value: number) {
     setPagination({ key: filterKey, page: value });
   }
@@ -83,7 +93,7 @@ export function Discovery({
     if (!serverSearch || !ready) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setLoadError('');
+      setFailure(null);
       const f = readDiscoveryQuery(new URLSearchParams(filterKey));
       const query = new URLSearchParams({
         city: f.city,
@@ -100,13 +110,24 @@ export function Discovery({
         const response = await fetch(`/api/listings?${query}`, { signal: controller.signal });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Charging spaces could not be loaded');
-        if (!controller.signal.aborted)
-          setRemote({ key: requestKey, listings: result.listings, total: result.pagination.total });
+        if (controller.signal.aborted) return;
+        const total = result.pagination?.total;
+        if (!Number.isSafeInteger(total) || total < 0 || !Array.isArray(result.listings))
+          throw new Error('Charging spaces could not be loaded. Please try again.');
+        const lastPage = Math.max(1, Math.ceil(total / 12));
+        if (page > lastPage) {
+          // The server's current count is authoritative. Fetch the valid page
+          // rather than displaying an empty stale page as if it had results.
+          setPagination({ key: filterKey, page: lastPage });
+          return;
+        }
+        setRemote({ key: requestKey, listings: result.listings, total });
       } catch (error) {
         if (controller.signal.aborted) return;
-        setLoadError(
-          error instanceof Error ? error.message : 'Charging spaces could not be loaded',
-        );
+        setFailure({
+          key: requestKey,
+          message: error instanceof Error ? error.message : 'Charging spaces could not be loaded',
+        });
         setRemote({ key: requestKey, listings: [], total: 0 });
       }
     }, 150);
@@ -145,11 +166,7 @@ export function Discovery({
     const encoded = query.toString();
     const url = `${window.location.pathname}${encoded ? `?${encoded}` : ''}${window.location.hash}`;
     window.history.replaceState(null, '', url);
-  }, [filterKey, page, ready]);
-  const filtered = useMemo(
-    () => filterListings(listings, { city, q, connector, vehicle, speed, maxPrice, available }),
-    [listings, city, q, connector, vehicle, speed, maxPrice, available],
-  );
+  }, [filterKey, page, requestedPage, ready]);
   const total = serverSearch ? (remote?.key === requestKey ? remote.total : 0) : filtered.length;
   const visibleListings = serverSearch
     ? remote?.key === requestKey
@@ -289,6 +306,7 @@ export function Discovery({
           <div className="flex gap-2 overflow-auto">
             <button
               onClick={() => setVehicle('')}
+              aria-pressed={!vehicle}
               className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold ${!vehicle ? 'border-teal-800 bg-teal-800 text-white' : 'border-stone-200 bg-white'}`}
             >
               <Zap size={14} />
@@ -296,6 +314,7 @@ export function Discovery({
             </button>
             <button
               onClick={() => setVehicle('car')}
+              aria-pressed={vehicle === 'car'}
               className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs ${vehicle === 'car' ? 'border-teal-800 bg-teal-800 text-white' : 'border-stone-200 bg-white'}`}
             >
               <Car size={15} />
@@ -303,6 +322,7 @@ export function Discovery({
             </button>
             <button
               onClick={() => setVehicle('two-wheeler')}
+              aria-pressed={vehicle === 'two-wheeler'}
               className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-xs ${vehicle === 'two-wheeler' ? 'border-teal-800 bg-teal-800 text-white' : 'border-stone-200 bg-white'}`}
             >
               Two-wheelers
@@ -394,7 +414,14 @@ export function Discovery({
         {loadError && (
           <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-5">
             <p className="mb-3 text-sm text-amber-900">{loadError}</p>
-            <Button variant="outline" onClick={() => setRetry(retry + 1)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setFailure(null);
+                setRemote(null);
+                setRetry(retry + 1);
+              }}
+            >
               Try loading again
             </Button>
           </div>

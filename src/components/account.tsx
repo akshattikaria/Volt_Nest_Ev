@@ -27,6 +27,9 @@ export function AccountSettings({
   const m = useMutation();
   const [validation, setValidation] = useState('');
   const [interest, setInterest] = useState(profile?.interest || 'driver');
+  const [vehicle, setVehicle] = useState(
+    profile?.vehicle === 'none' && profile.interest !== 'host' ? 'car' : profile?.vehicle || 'car',
+  );
   return (
     <div className="page max-w-5xl space-y-8 py-10">
       <Link href="/dashboard" className="inline-flex items-center gap-2 text-xs text-teal-800">
@@ -105,7 +108,11 @@ export function AccountSettings({
               <select
                 name="interest"
                 value={interest}
-                onChange={(e) => setInterest(e.target.value as typeof interest)}
+                onChange={(e) => {
+                  const next = e.target.value as typeof interest;
+                  setInterest(next);
+                  if (next !== 'host' && vehicle === 'none') setVehicle('car');
+                }}
                 className="mt-2"
               >
                 <option value="driver">An EV driver</option>
@@ -115,7 +122,12 @@ export function AccountSettings({
             </label>
             <label className="block">
               Vehicle category
-              <select name="vehicle" defaultValue={profile?.vehicle || 'car'} className="mt-2">
+              <select
+                name="vehicle"
+                value={vehicle}
+                onChange={(event) => setVehicle(event.target.value as typeof vehicle)}
+                className="mt-2"
+              >
                 <option value="car">Electric car</option>
                 <option value="two-wheeler">Electric two-wheeler</option>
                 <option value="both">Both</option>
@@ -223,7 +235,12 @@ export function AccountSettings({
                   <p className="mt-1 text-xs muted">Requested {dateLabel(request.createdAt)}</p>
                   {request.reason && (
                     <p className="mt-2 max-w-2xl text-xs leading-5 text-stone-600">
-                      {request.reason}
+                      Your request: {request.reason}
+                    </p>
+                  )}
+                  {request.resolution && (
+                    <p className="mt-2 max-w-2xl text-xs leading-5 text-teal-900">
+                      Operator outcome: {request.resolution}
                     </p>
                   )}
                 </div>

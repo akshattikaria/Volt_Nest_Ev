@@ -27,10 +27,47 @@ export type PrivacyRequest = {
   id: string;
   userId?: string;
   kind: 'deletion' | 'export';
-  status: 'pending' | 'fulfilled' | 'rejected';
+  status: 'pending' | 'fulfilled' | 'rejected' | 'cancelled';
   reason?: string;
+  resolution?: string;
   createdAt: string;
+  resolvedAt?: string | null;
 };
+export type AdminQueueName = 'applications' | 'privacy' | 'waitlist';
+export type AdminQueueQuery = {
+  queue: AdminQueueName;
+  page: number;
+  pageSize: number;
+  q: string;
+  status: string;
+};
+export type QueuePagination = { page: number; pageSize: number; total: number };
+export type AdminQueuePage =
+  | { queue: 'applications'; items: HostApplication[]; pagination: QueuePagination }
+  | { queue: 'privacy'; items: PrivacyRequest[]; pagination: QueuePagination }
+  | { queue: 'waitlist'; items: Waitlist[]; pagination: QueuePagination };
+export const adminQueueQuerySchema = z
+  .object({
+    queue: z.enum(['applications', 'privacy', 'waitlist']),
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    pageSize: z.coerce.number().int().min(1).max(50).default(20),
+    q: z.string().trim().max(100).default(''),
+    status: z.string().default(''),
+  })
+  .superRefine((query, context) => {
+    const choices =
+      query.queue === 'applications'
+        ? ['', 'draft', 'submitted', 'changes_requested', 'approved', 'rejected']
+        : query.queue === 'privacy'
+          ? ['', 'pending', 'fulfilled', 'rejected', 'cancelled']
+          : [''];
+    if (!choices.includes(query.status))
+      context.addIssue({
+        code: 'custom',
+        path: ['status'],
+        message: 'Choose a valid queue status',
+      });
+  });
 export type PrelaunchDashboard = {
   profile: {
     name: string;

@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext, type Browser } from '@playwright/test';
+import { test, expect, type BrowserContext, type Browser, type Route } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID, createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -182,7 +182,9 @@ test.describe.serial('real local Supabase account and host workflows', () => {
     await driver.close();
     driver = newContext;
   });
-  test('sanitized private photos, host review, real administrator MFA, publication and notifications', async () => {
+  test('sanitized private photos, host review, real administrator MFA, publication and notifications', async ({
+    request,
+  }) => {
     const hostPage = await host.newPage();
     await hostPage.goto(origin + '/host/listings/new');
     await hostPage
@@ -255,6 +257,12 @@ test.describe.serial('real local Supabase account and host workflows', () => {
     };
     await action(host, 'save_application', { id: app.id, replaceDetails: true, details });
     await action(host, 'submit_application', { id: app.id });
+    for (const name of ['applications', 'privacy', 'waitlist']) {
+      const path = `${origin}/api/prelaunch/queue?queue=${name}`;
+      expect([401, 403]).toContain((await request.get(path)).status());
+      expect((await driver.request.get(path)).status()).toBe(403);
+      expect((await admin.request.get(path)).status()).toBe(403);
+    }
     const before = await (await admin.request.get(origin + '/api/notifications')).json();
     expect(before.items.every((item: { adminScoped: boolean }) => !item.adminScoped)).toBe(true);
     const enroll = await admin.request.post(origin + '/api/account/mfa/enroll', {
@@ -294,6 +302,17 @@ test.describe.serial('real local Supabase account and host workflows', () => {
     expect(
       (await anonymous.storage.from('charger-drafts').createSignedUrl(photo.key, 60)).error,
     ).toBeNull();
+    await hostPage.goto(origin + '/explore?city=All+cities&view=list&page=999');
+    const listing = hostPage.getByRole('heading', {
+      name: 'Persistent local charging space',
+      exact: true,
+    });
+    await expect(listing).toBeVisible();
+    await expect(hostPage).toHaveURL((url) => !url.searchParams.has('page'));
+    await hostPage.getByRole('button', { name: 'Two-wheelers', exact: true }).click();
+    await expect(listing).toHaveCount(0);
+    await hostPage.getByRole('button', { name: 'All chargers', exact: true }).click();
+    await expect(listing).toBeVisible();
     const inbox = await (await host.request.get(origin + '/api/notifications')).json();
     const item = inbox.items.find(
       (entry: { kind: string }) => entry.kind === 'application_approved',
@@ -323,7 +342,264 @@ test.describe.serial('real local Supabase account and host workflows', () => {
     await hostPage.goto(origin + '/notifications');
     await expect(hostPage.getByRole('heading', { name: 'Your notifications' })).toBeVisible();
     expect(hostUser.id).toBe(snapshot.user.id);
-    await ordinary.auth.signOut();
-    await other.auth.signOut();
+    await ordinary.auth.signOut({ scope: 'local' });
+    await other.auth.signOut({ scope: 'local' });
+  });
+  test('independent admin queues retain applied filters after review and account interests stay valid', async () => {
+    const snapshot = await (await host.request.get(origin + '/api/snapshot')).json();
+    const hostId = snapshot.user.id as string;
+    expect(hostId).toMatch(/^[0-9a-f-]{36}$/);
+    const application = snapshot.prelaunch.applications.find(
+      (entry: { status: string }) => entry.status === 'approved',
+    );
+    expect(application).toBeTruthy();
+    await action(host, 'save_application', {
+      id: application.id,
+      details: { access: 'The host will meet visitors at the clearly signed test entrance.' },
+    });
+    await action(host, 'submit_application', { id: application.id });
+    await action(host, 'save_application', {
+      details: { name: 'Unrelated queue draft', city: 'Pune' },
+    });
+    // Historical fixtures exist only inside the guarded, disposable local project.
+    // Reusing the confirmed owner avoids creating unconfirmed or external email actors.
+    localSql(`
+      insert into public.privacy_requests(user_id,kind,status,reason,resolution,created_at,resolved_at)
+      select '${hostId}'::uuid,'export','fulfilled',
+        'Integration privacy history '||lpad(i::text,2,'0'),
+        'Historical disposable integration fixture',now()-i*interval '1 minute',now()
+      from generate_series(1,27) i;
+      insert into public.waitlist(email,city,interest,vehicle,created_at)
+      select 'queue-it-'||lpad(i::text,2,'0')||'@example.invalid','Pune','driver','car',
+        now()-i*interval '1 minute'
+      from generate_series(1,25) i;
+    `);
+
+    for (const query of [
+      'queue=unknown',
+      'queue=privacy&page=0',
+      'queue=privacy&page=10001',
+      'queue=waitlist&pageSize=51',
+      'queue=waitlist&status=pending',
+      'queue=applications&status=pending',
+      'queue=privacy&status=approved',
+    ])
+      expect((await admin.request.get(`${origin}/api/prelaunch/queue?${query}`)).status()).toBe(
+        400,
+      );
+
+    const page = await admin.newPage();
+    await page.goto(origin + '/admin');
+    const applications = page.getByRole('region', { name: 'Application review', exact: true });
+    const privacy = page.getByRole('region', { name: 'Privacy requests', exact: true });
+    const waitlist = page.getByRole('region', { name: 'Waitlist', exact: true });
+    const applicationPages = applications.getByRole('navigation', {
+      name: 'Application review pages',
+    });
+    const privacyPages = privacy.getByRole('navigation', { name: 'Privacy requests pages' });
+    const waitlistPages = waitlist.getByRole('navigation', { name: 'Waitlist pages' });
+    await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 2 results');
+    await expect(privacyPages.getByRole('status')).toHaveText('Page 1 of 2 · 27 results');
+    await expect(waitlistPages.getByRole('status')).toHaveText('Page 1 of 2 · 25 results');
+    await privacyPages.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(privacyPages.getByRole('status')).toHaveText('Page 2 of 2 · 27 results');
+    await expect(
+      privacy.getByText('Request: Integration privacy history 27', { exact: true }),
+    ).toBeVisible();
+    await expect(waitlistPages.getByRole('status')).toHaveText('Page 1 of 2 · 25 results');
+    await waitlistPages.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(waitlistPages.getByRole('status')).toHaveText('Page 2 of 2 · 25 results');
+    await expect(waitlist.getByText('queue-it-25@example.invalid', { exact: true })).toBeVisible();
+    await expect(privacyPages.getByRole('status')).toHaveText('Page 2 of 2 · 27 results');
+    await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 2 results');
+
+    await applications.getByLabel('Search applications', { exact: true }).fill('Persistent local');
+    await applications.getByLabel('Application status', { exact: true }).selectOption('submitted');
+    await applications.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 1 result');
+    await expect(applications.getByRole('heading', { name: 'Unrelated queue draft' })).toHaveCount(
+      0,
+    );
+    await applications
+      .getByLabel('Review reason', { exact: true })
+      .fill('Please clarify the entrance instructions for this integration review.');
+    await applications.getByRole('button', { name: 'Request changes', exact: true }).click();
+    await expect(
+      applications.getByText('No applications match this view.', { exact: true }),
+    ).toBeVisible();
+    await expect(applications.getByLabel('Search applications', { exact: true })).toHaveValue(
+      'Persistent local',
+    );
+    await expect(applications.getByLabel('Application status', { exact: true })).toHaveValue(
+      'submitted',
+    );
+    await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 0 results');
+    await expect(applications.getByRole('heading', { name: 'Unrelated queue draft' })).toHaveCount(
+      0,
+    );
+    await expect(privacyPages.getByRole('status')).toHaveText('Page 2 of 2 · 27 results');
+    await expect(waitlistPages.getByRole('status')).toHaveText('Page 2 of 2 · 25 results');
+
+    // Unsaved filter text must not silently change the query used by page controls.
+    await waitlist.getByLabel('Search waitlist', { exact: true }).fill('no matching entry');
+    await waitlistPages.getByRole('button', { name: 'Previous', exact: true }).click();
+    await expect(waitlistPages.getByRole('status')).toHaveText('Page 1 of 2 · 25 results');
+    await waitlist.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(waitlistPages.getByRole('status')).toHaveText('Page 1 of 1 · 0 results');
+    await expect(
+      waitlist.getByText('No waitlist entries match this view.', { exact: true }),
+    ).toBeVisible();
+
+    // Delay only the review transport. The released request still reaches real Auth/SQL.
+    await action(host, 'submit_application', { id: application.id });
+    await applications.getByRole('button', { name: 'Refresh applications' }).click();
+    await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 1 result');
+    let reviewHeld = false;
+    let releaseReview: () => void = () => {};
+    const reviewGate = new Promise<void>((resolve) => {
+      releaseReview = resolve;
+    });
+    const delayedReview = async (route: Route) => {
+      const input = route.request().postDataJSON();
+      if (input?.action === 'review_application' && input.input?.id === application.id) {
+        reviewHeld = true;
+        await reviewGate;
+      }
+      return route.continue();
+    };
+    await page.route('**/api/action', delayedReview);
+    try {
+      await applications
+        .getByLabel('Review reason', { exact: true })
+        .fill('Please check the signed entrance during this concurrent integration review.');
+      const reviewed = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/action' &&
+          response.request().postDataJSON()?.action === 'review_application',
+      );
+      await applications.getByRole('button', { name: 'Request changes', exact: true }).click();
+      await expect.poll(() => reviewHeld).toBe(true);
+      await applications.getByLabel('Search applications', { exact: true }).fill('Unrelated');
+      await applications.getByLabel('Application status', { exact: true }).selectOption('draft');
+      await applications.getByRole('button', { name: 'Search', exact: true }).click();
+      await expect(
+        applications.getByRole('heading', { name: 'Unrelated queue draft', exact: true }),
+      ).toBeVisible();
+      const refreshed = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === '/api/prelaunch/queue' &&
+          url.searchParams.get('queue') === 'applications' &&
+          url.searchParams.get('q') === 'Unrelated' &&
+          url.searchParams.get('status') === 'draft'
+        );
+      });
+      releaseReview();
+      expect((await reviewed).status()).toBe(200);
+      expect((await refreshed).status()).toBe(200);
+      await expect(applications.getByLabel('Search applications', { exact: true })).toHaveValue(
+        'Unrelated',
+      );
+      await expect(applications.getByLabel('Application status', { exact: true })).toHaveValue(
+        'draft',
+      );
+      await expect(applicationPages.getByRole('status')).toHaveText('Page 1 of 1 · 1 result');
+      await expect(
+        applications.getByRole('heading', { name: 'Unrelated queue draft', exact: true }),
+      ).toBeVisible();
+    } finally {
+      releaseReview();
+      await page.unroute('**/api/action', delayedReview);
+    }
+
+    // One synthesized transport failure checks recovery; the retry uses actual services.
+    let searchAttempts = 0;
+    const transientFailure = async (route: Route) => {
+      const url = new URL(route.request().url());
+      if (
+        url.searchParams.get('queue') === 'waitlist' &&
+        url.searchParams.get('q') === 'queue-it-25'
+      ) {
+        searchAttempts++;
+        if (searchAttempts === 1)
+          return route.fulfill({
+            status: 502,
+            json: { error: 'Temporary queue connection failure. Please retry.' },
+          });
+      }
+      return route.continue();
+    };
+    await page.route('**/api/prelaunch/queue*', transientFailure);
+    try {
+      await waitlist.getByLabel('Search waitlist', { exact: true }).fill('queue-it-25');
+      await waitlist.getByRole('button', { name: 'Search', exact: true }).click();
+      await expect(waitlist.getByRole('alert')).toHaveText(
+        'Temporary queue connection failure. Please retry.',
+      );
+      const retried = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === '/api/prelaunch/queue' &&
+          url.searchParams.get('queue') === 'waitlist' &&
+          url.searchParams.get('q') === 'queue-it-25'
+        );
+      });
+      await waitlist.getByRole('button', { name: 'Refresh waitlist' }).click();
+      expect((await retried).status()).toBe(200);
+      await expect(waitlistPages.getByRole('status')).toHaveText('Page 1 of 1 · 1 result');
+      await expect(
+        waitlist.getByText('queue-it-25@example.invalid', { exact: true }),
+      ).toBeVisible();
+      await expect(waitlist.getByRole('alert')).toHaveCount(0);
+      expect(searchAttempts).toBe(2);
+    } finally {
+      await page.unroute('**/api/prelaunch/queue*', transientFailure);
+    }
+
+    const account = await driver.newPage();
+    await account.goto(origin + '/account');
+    await account.getByLabel('I’m interested as', { exact: true }).selectOption('host');
+    await account.getByLabel('Vehicle category', { exact: true }).selectOption('none');
+    await account.getByRole('button', { name: 'Save preferences', exact: true }).click();
+    await expect(
+      account.getByRole('status').filter({ hasText: 'Your profile has been updated' }),
+    ).toBeVisible();
+    await account.reload();
+    await expect(account.getByLabel('Vehicle category', { exact: true })).toHaveValue('none');
+    await account.getByLabel('I’m interested as', { exact: true }).selectOption('driver');
+    await expect(account.getByLabel('Vehicle category', { exact: true })).toHaveValue('car');
+    await account.getByRole('button', { name: 'Save preferences', exact: true }).click();
+    await expect(
+      account.getByRole('status').filter({ hasText: 'Your profile has been updated' }),
+    ).toBeVisible();
+    await account.reload();
+    await expect(account.getByLabel('I’m interested as', { exact: true })).toHaveValue('driver');
+    await expect(account.getByLabel('Vehicle category', { exact: true })).toHaveValue('car');
+
+    // Revoke a genuine operator privilege, rather than replacing the denial response.
+    const adminSnapshot = await (await admin.request.get(origin + '/api/snapshot')).json();
+    const adminId = adminSnapshot.user.id as string;
+    expect(adminId).toMatch(/^[0-9a-f-]{36}$/);
+    await expect(
+      privacy.getByText('Request: Integration privacy history 27', { exact: true }),
+    ).toBeVisible();
+    localSql(`update public.profiles set is_admin=false where id='${adminId}';`);
+    try {
+      const denied = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          url.pathname === '/api/prelaunch/queue' && url.searchParams.get('queue') === 'privacy'
+        );
+      });
+      await privacy.getByRole('button', { name: 'Refresh privacy requests' }).click();
+      expect((await denied).status()).toBe(403);
+      await expect(privacy.getByRole('alert')).toBeVisible();
+      await expect(privacy.getByText(/^Request: Integration privacy history/)).toHaveCount(0);
+      await expect(privacy.getByRole('navigation', { name: 'Privacy requests pages' })).toHaveCount(
+        0,
+      );
+    } finally {
+      localSql(`update public.profiles set is_admin=true where id='${adminId}';`);
+    }
   });
 });

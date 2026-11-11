@@ -26,3 +26,4 @@ done
 run_sql < tests/postgres-v2.test.sql
 
 run_sql < tests/notifications.test.sql
+run_sql < tests/admin-queues.test.sql

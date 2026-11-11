@@ -1,6 +1,11 @@
 import { demoListings } from '../fixtures';
 import { DomainError, Snapshot, Listing, filterListings } from '../domain';
-import type { HostApplication, PrelaunchDashboard } from '../prelaunch';
+import type {
+  AdminQueuePage,
+  AdminQueueQuery,
+  HostApplication,
+  PrelaunchDashboard,
+} from '../prelaunch';
 import { prelaunchActions } from '../prelaunch';
 import { context, supabase } from './context';
 import { openDemoStore } from './demo-store';
@@ -15,6 +20,36 @@ function databaseFailure(error: { message: string; code?: string }) {
   return new DomainError(error.message, error.code === 'P0002' ? 404 : 400);
 }
 export type DashboardQuery = { page?: number; pageSize?: number; search?: string; status?: string };
+async function signApplicationPhotos(application: HostApplication) {
+  if (!application.details.photos?.length) return;
+  const client = await supabase();
+  application.details.photos = await Promise.all(
+    application.details.photos.map(async (photo) => {
+      const { data } = await client.storage.from('charger-drafts').createSignedUrl(photo.key, 600);
+      return { key: photo.key, ...(data?.signedUrl ? { url: data.signedUrl } : {}) };
+    }),
+  );
+}
+
+export async function getAdminQueue(query: AdminQueueQuery): Promise<AdminQueuePage> {
+  const c = await context();
+  if (c.mode !== 'supabase' || !c.user) throw new DomainError('Sign in to continue', 401);
+  if (c.user.role !== 'admin') throw new DomainError('Administrator access required', 403);
+  const { data, error } = await (
+    await supabase()
+  ).rpc('prelaunch_admin_queue', {
+    queue_name: query.queue,
+    page_number: query.page,
+    page_size: query.pageSize,
+    search_text: query.q,
+    status_filter: query.status,
+  });
+  if (error) throw databaseFailure(error);
+  const result = data as AdminQueuePage;
+  if (result.queue === 'applications') await Promise.all(result.items.map(signApplicationPhotos));
+  return result;
+}
+
 export async function getPrelaunchDashboard(
   query: DashboardQuery = {},
 ): Promise<PrelaunchDashboard> {
@@ -27,20 +62,7 @@ export async function getPrelaunchDashboard(
   });
   if (error) throw databaseFailure(error);
   const dashboard = data as PrelaunchDashboard;
-  await Promise.all(
-    (dashboard.applications || []).map(async (application: HostApplication) => {
-      if (!application.details.photos?.length) return;
-      const photos = await Promise.all(
-        application.details.photos.map(async (photo) => {
-          const { data } = await client.storage
-            .from('charger-drafts')
-            .createSignedUrl(photo.key, 600);
-          return { key: photo.key, ...(data?.signedUrl ? { url: data.signedUrl } : {}) };
-        }),
-      );
-      application.details.photos = photos;
-    }),
-  );
+  await Promise.all((dashboard.applications || []).map(signApplicationPhotos));
   return dashboard;
 }
 export async function getSnapshot(query: DashboardQuery = {}): Promise<Snapshot> {

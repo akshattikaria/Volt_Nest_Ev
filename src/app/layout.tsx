@@ -35,12 +35,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en-IN" data-scroll-behavior="smooth">
       <body>
-        <a
-          href="#content"
-          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4"
-        >
-          Skip to content
-        </a>
         <Shell user={c.user} mode={c.mode} allowDemoAdmin={c.mode === 'demo' && demoAdminAllowed()}>
           <div id="content">{children}</div>
           <AdvertisingChoices />

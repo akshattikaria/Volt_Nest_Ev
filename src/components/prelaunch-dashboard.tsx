@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -12,13 +12,20 @@ import {
   Heart,
   MapPin,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Users,
 } from 'lucide-react';
 import type { Snapshot } from '@/lib/domain';
 import { dateLabel } from '@/lib/domain';
-import type { HostApplication, PrelaunchDashboard as DashboardData } from '@/lib/prelaunch';
+import type {
+  AdminQueueName,
+  AdminQueuePage,
+  AdminQueueQuery,
+  HostApplication,
+  QueuePagination,
+} from '@/lib/prelaunch';
 import { Button } from './ui/button';
 import { ActionButton, Feedback, useMutation } from './actions';
 
@@ -346,35 +353,155 @@ function Empty({
   );
 }
 
-export function PrelaunchAdmin({ snapshot }: { snapshot: Snapshot }) {
-  const [result, setResult] = useState<{
-    base: DashboardData | undefined;
-    data: DashboardData;
-  } | null>(null);
-  const data =
-    result?.base === snapshot.prelaunch ? (result?.data ?? snapshot.prelaunch) : snapshot.prelaunch;
-  const page = data?.pagination.page ?? 1;
-  const [q, setQuery] = useState('');
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
+class AdminQueueError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'AdminQueueError';
+  }
+}
+function authorizationDenied(error: unknown) {
+  return error instanceof AdminQueueError && (error.status === 401 || error.status === 403);
+}
+async function fetchAdminQueue(query: AdminQueueQuery, signal?: AbortSignal) {
+  const params = new URLSearchParams({
+    queue: query.queue,
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+    q: query.q.trim(),
+    status: query.status,
+  });
+  const response = await fetch(`/api/prelaunch/queue?${params}`, { cache: 'no-store', signal });
+  const result = await response.json().catch(() => null);
+  if (!response.ok)
+    throw new AdminQueueError(
+      typeof result?.error === 'string' ? result.error : 'Could not load the review queue.',
+      response.status,
+    );
+  if (result?.queue !== query.queue || !Array.isArray(result?.items) || !result?.pagination)
+    throw new Error('The review queue response could not be read. Please retry.');
+  return result as AdminQueuePage;
+}
+function useAdminQueue(queue: AdminQueueName) {
+  const [data, setData] = useState<AdminQueuePage | null>(null);
+  const [applied, setApplied] = useState<AdminQueueQuery>({
+    queue,
+    page: 1,
+    pageSize: 20,
+    q: '',
+    status: '',
+  });
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
-  async function search(nextPage = 1) {
+  const request = useRef(0);
+  const mounted = useRef(false);
+  // Review callbacks may finish after a different search was submitted. They must
+  // refresh the latest request, including a failed query waiting to be retried.
+  const requested = useRef(applied);
+  const load = useCallback(async (query: AdminQueueQuery, signal?: AbortSignal) => {
+    if (!mounted.current) return;
+    const current = ++request.current;
+    const nextQuery = { ...query, q: query.q.trim() };
+    requested.current = nextQuery;
     setBusy(true);
     setError('');
     try {
-      const response = await fetch(
-        `/api/prelaunch?page=${nextPage}&q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`,
-        { cache: 'no-store' },
-      );
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not load applications.');
-      setResult({ base: snapshot.prelaunch, data: result });
+      const result = await fetchAdminQueue(nextQuery, signal);
+      if (!signal?.aborted && current === request.current) {
+        const loadedQuery = { ...nextQuery, page: result.pagination.page };
+        requested.current = loadedQuery;
+        setData(result);
+        setApplied(loadedQuery);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load applications.');
+      if (!signal?.aborted && current === request.current) {
+        if (authorizationDenied(e)) setData(null);
+        setError(e instanceof Error ? e.message : 'Could not load the review queue.');
+      }
     } finally {
-      setBusy(false);
+      if (!signal?.aborted && current === request.current) setBusy(false);
     }
-  }
+  }, []);
+  const refresh = useCallback(() => load(requested.current), [load]);
+  useEffect(() => {
+    mounted.current = true;
+    const controller = new AbortController();
+    const current = ++request.current;
+    const query = { queue, page: 1, pageSize: 20, q: '', status: '' };
+    requested.current = query;
+    void fetchAdminQueue(query, controller.signal).then(
+      (result) => {
+        if (controller.signal.aborted || current !== request.current) return;
+        const loadedQuery = { ...query, page: result.pagination.page };
+        requested.current = loadedQuery;
+        setData(result);
+        setApplied(loadedQuery);
+        setBusy(false);
+      },
+      (e: unknown) => {
+        if (controller.signal.aborted || current !== request.current) return;
+        if (authorizationDenied(e)) setData(null);
+        setError(e instanceof Error ? e.message : 'Could not load the review queue.');
+        setBusy(false);
+      },
+    );
+    return () => {
+      mounted.current = false;
+      controller.abort();
+      request.current += 1;
+    };
+  }, [queue]);
+  return { data, applied, busy, error, load, refresh };
+}
+
+type QueueState = ReturnType<typeof useAdminQueue>;
+function QueueControls({ state, label }: { state: QueueState; label: string }) {
+  if (!state.data) return null;
+  const pagination: QueuePagination = state.data.pagination;
+  const pages = Math.max(1, Math.ceil(pagination.total / pagination.pageSize));
+  return (
+    <nav
+      className="mt-5 flex flex-wrap items-center justify-between gap-3"
+      aria-label={`${label} pages`}
+    >
+      <Button
+        variant="ghost"
+        disabled={state.busy || pagination.page <= 1}
+        onClick={() => void state.load({ ...state.applied, page: pagination.page - 1 })}
+      >
+        Previous
+      </Button>
+      <span className="text-xs text-stone-500" role="status">
+        Page {pagination.page} of {pages} · {pagination.total}{' '}
+        {pagination.total === 1 ? 'result' : 'results'}
+      </span>
+      <Button
+        variant="ghost"
+        disabled={state.busy || pagination.page >= pages}
+        onClick={() => void state.load({ ...state.applied, page: pagination.page + 1 })}
+      >
+        Next
+      </Button>
+    </nav>
+  );
+}
+function QueueFeedback({ state }: { state: QueueState }) {
+  return (
+    <>
+      <Feedback error={state.error} />
+      {state.busy && (
+        <p role="status" className="my-3 text-xs text-teal-800">
+          Loading review queue…
+        </p>
+      )}
+    </>
+  );
+}
+
+export function PrelaunchAdmin({ snapshot }: { snapshot: Snapshot }) {
+  const data = snapshot.prelaunch;
   return (
     <div className="page">
       <div className="mb-8 flex flex-wrap items-start justify-between gap-5">
@@ -404,137 +531,243 @@ export function PrelaunchAdmin({ snapshot }: { snapshot: Snapshot }) {
           value={data?.pagination.total ?? 0}
           label="Host applications"
         />
-        <Metric
-          icon={Heart}
-          value={data?.stats?.waitlist ?? data?.waitlist.length ?? 0}
-          label="Waitlist interests"
-        />
+        <Metric icon={Heart} value={data?.stats?.waitlist ?? 0} label="Waitlist interests" />
       </div>
       <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-        <section className="panel p-6">
-          <h2 className="text-xl font-semibold">Application review</h2>
-          <p className="mt-2 text-xs leading-6 text-stone-500">
-            Review authorisation declarations and listing quality. Approval does not certify
-            electrical safety. Administrator actions require a second authentication factor.
-          </p>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void search(1);
-            }}
-            className="my-5 flex flex-wrap gap-3"
-          >
-            <label className="min-w-44 flex-1">
-              <span className="sr-only">Search applications</span>
-              <input
-                value={q}
-                onChange={(event) => setQuery(event.target.value)}
-                maxLength={100}
-                placeholder="Search name or city"
-              />
-            </label>
-            <label>
-              <span className="sr-only">Application status</span>
-              <select value={status} onChange={(event) => setStatus(event.target.value)}>
-                <option value="">All statuses</option>
-                {Object.entries(labels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button disabled={busy} variant="outline">
-              <Search size={16} />
-              Search
-            </Button>
-          </form>
-          <Feedback error={error} />
-          {data?.applications.length ? (
-            <div className="space-y-4">
-              {data.applications.map((application) => (
-                <ApplicationReview
-                  key={`${application.id}-${application.revision}`}
-                  application={application}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-xl bg-stone-50 p-8 text-center text-sm text-stone-500">
-              No applications match this view.
-            </p>
-          )}
-          <div className="mt-5 flex items-center justify-between gap-3">
-            <Button
-              variant="ghost"
-              disabled={busy || page <= 1}
-              onClick={() => void search(page - 1)}
-            >
-              Previous
-            </Button>
-            <span className="text-xs text-stone-500">Page {page}</span>
-            <Button
-              variant="ghost"
-              disabled={
-                busy || page * (data?.pagination.pageSize ?? 20) >= (data?.pagination.total ?? 0)
-              }
-              onClick={() => void search(page + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </section>
+        <ApplicationQueue />
         <div className="space-y-6">
-          <section className="panel p-6">
-            <h2 className="mb-4 text-xl font-semibold">Waitlist</h2>
-            {data?.waitlist.length ? (
-              data.waitlist.map((entry) => (
-                <div key={entry.id} className="border-t border-stone-100 py-3 text-xs">
-                  <p className="break-all font-semibold">{entry.email}</p>
-                  <p className="mt-2 text-stone-500">
-                    {entry.city} · {entry.interest} · {entry.vehicle}
-                  </p>
-                </div>
-              ))
-            ) : (
-              <p className="text-xs leading-6 text-stone-500">
-                No active waitlist entries in this view.
-              </p>
-            )}
-          </section>
-          <section className="panel p-6">
-            <h2 className="mb-4 text-xl font-semibold">Privacy requests</h2>
-            {data?.privacyRequests.length ? (
-              data.privacyRequests.map((request) => (
-                <PrivacyReview key={request.id} request={request} />
-              ))
-            ) : (
-              <p className="text-xs leading-6 text-stone-500">
-                No privacy requests awaiting review.
-              </p>
-            )}
-            <p className="mt-4 text-[11px] leading-6 text-stone-500">
-              A request is not fulfilled automatically. Verify the requester, complete the
-              documented export or deletion procedure, then record the outcome.
-            </p>
-          </section>
+          <PrivacyQueue />
+          <WaitlistQueue />
         </div>
       </div>
     </div>
   );
 }
 
-function ApplicationReview({ application }: { application: HostApplication }) {
+function ApplicationQueue() {
+  const state = useAdminQueue('applications');
+  const [q, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const applications = state.data?.queue === 'applications' ? state.data.items : [];
+  return (
+    <section className="panel p-6" aria-labelledby="application-queue-title" aria-busy={state.busy}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="application-queue-title" className="text-xl font-semibold">
+          Application review
+        </h2>
+        <Button
+          variant="ghost"
+          disabled={state.busy}
+          onClick={() => void state.refresh()}
+          aria-label="Refresh applications"
+        >
+          <RefreshCw size={16} />
+          Refresh
+        </Button>
+      </div>
+      <p className="mt-2 text-xs leading-6 text-stone-500">
+        Review authorisation declarations and listing quality. Approval does not certify electrical
+        safety. Administrator actions require a second authentication factor.
+      </p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void state.load({ ...state.applied, page: 1, q, status });
+        }}
+        className="my-5 flex flex-wrap gap-3"
+      >
+        <label className="min-w-44 flex-1">
+          <span className="sr-only">Search applications</span>
+          <input
+            value={q}
+            onChange={(event) => setQuery(event.target.value)}
+            maxLength={100}
+            placeholder="Search name or city"
+          />
+        </label>
+        <label>
+          <span className="sr-only">Application status</span>
+          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="">All statuses</option>
+            {Object.entries(labels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button disabled={state.busy} variant="outline">
+          <Search size={16} />
+          Search
+        </Button>
+      </form>
+      <QueueFeedback state={state} />
+      <fieldset disabled={state.busy} className="min-w-0 space-y-4">
+        {applications.map((application) => (
+          <ApplicationReview
+            key={`${application.id}-${application.revision}`}
+            application={application}
+            onReviewed={state.refresh}
+          />
+        ))}
+      </fieldset>
+      {!state.busy && !applications.length && !state.error && (
+        <p className="rounded-xl bg-stone-50 p-8 text-center text-sm text-stone-500">
+          No applications match this view.
+        </p>
+      )}
+      <QueueControls state={state} label="Application review" />
+    </section>
+  );
+}
+
+function PrivacyQueue() {
+  const state = useAdminQueue('privacy');
+  const [q, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const requests = state.data?.queue === 'privacy' ? state.data.items : [];
+  return (
+    <section className="panel p-6" aria-labelledby="privacy-queue-title" aria-busy={state.busy}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="privacy-queue-title" className="text-xl font-semibold">
+          Privacy requests
+        </h2>
+        <Button
+          variant="ghost"
+          disabled={state.busy}
+          onClick={() => void state.refresh()}
+          aria-label="Refresh privacy requests"
+        >
+          <RefreshCw size={16} />
+          Refresh
+        </Button>
+      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void state.load({ ...state.applied, page: 1, q, status });
+        }}
+        className="my-5 flex flex-wrap gap-3"
+      >
+        <label className="min-w-40 flex-1">
+          <span className="sr-only">Search privacy requests</span>
+          <input
+            value={q}
+            onChange={(event) => setQuery(event.target.value)}
+            maxLength={100}
+            placeholder="Requester or request type"
+          />
+        </label>
+        <label>
+          <span className="sr-only">Privacy request status</span>
+          <select value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="">All statuses</option>
+            {['pending', 'fulfilled', 'rejected', 'cancelled'].map((value) => (
+              <option key={value} value={value}>
+                {value.charAt(0).toUpperCase() + value.slice(1)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button disabled={state.busy} variant="outline">
+          <Search size={16} />
+          Search
+        </Button>
+      </form>
+      <QueueFeedback state={state} />
+      <fieldset disabled={state.busy} className="min-w-0">
+        {requests.map((request) => (
+          <PrivacyReview key={request.id} request={request} onReviewed={state.refresh} />
+        ))}
+      </fieldset>
+      {!state.busy && !requests.length && !state.error && (
+        <p className="text-xs leading-6 text-stone-500">No privacy requests match this view.</p>
+      )}
+      <QueueControls state={state} label="Privacy requests" />
+      <p className="mt-4 text-[11px] leading-6 text-stone-500">
+        A request is not fulfilled automatically. Verify the requester, complete the documented
+        export or deletion procedure, then record the outcome.
+      </p>
+    </section>
+  );
+}
+
+function WaitlistQueue() {
+  const state = useAdminQueue('waitlist');
+  const [q, setQuery] = useState('');
+  const entries = state.data?.queue === 'waitlist' ? state.data.items : [];
+  return (
+    <section className="panel p-6" aria-labelledby="waitlist-queue-title" aria-busy={state.busy}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="waitlist-queue-title" className="text-xl font-semibold">
+          Waitlist
+        </h2>
+        <Button
+          variant="ghost"
+          disabled={state.busy}
+          onClick={() => void state.refresh()}
+          aria-label="Refresh waitlist"
+        >
+          <RefreshCw size={16} />
+          Refresh
+        </Button>
+      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void state.load({ ...state.applied, page: 1, q });
+        }}
+        className="my-5 flex flex-wrap gap-3"
+      >
+        <label className="min-w-40 flex-1">
+          <span className="sr-only">Search waitlist</span>
+          <input
+            value={q}
+            onChange={(event) => setQuery(event.target.value)}
+            maxLength={100}
+            placeholder="Email, city or interest"
+          />
+        </label>
+        <Button disabled={state.busy} variant="outline">
+          <Search size={16} />
+          Search
+        </Button>
+      </form>
+      <QueueFeedback state={state} />
+      {entries.map((entry) => (
+        <div key={entry.id} className="border-t border-stone-100 py-3 text-xs">
+          <p className="break-all font-semibold">{entry.email}</p>
+          <p className="mt-2 text-stone-500">
+            {entry.city} · {entry.interest} · {entry.vehicle}
+          </p>
+        </div>
+      ))}
+      {!state.busy && !entries.length && !state.error && (
+        <p className="text-xs leading-6 text-stone-500">No waitlist entries match this view.</p>
+      )}
+      <QueueControls state={state} label="Waitlist" />
+    </section>
+  );
+}
+
+function ApplicationReview({
+  application,
+  onReviewed,
+}: {
+  application: HostApplication;
+  onReviewed: () => Promise<void>;
+}) {
   const [reason, setReason] = useState('');
   const mutation = useMutation();
   const details = application.details;
   async function review(status: 'approved' | 'rejected' | 'changes_requested') {
     if (reason.trim().length < 10) return;
-    await mutation.run(
+    const result = await mutation.run(
       'review_application',
       { id: application.id, status, reason: reason.trim() },
       'Review recorded',
     );
+    if (result !== undefined) await onReviewed();
   }
   return (
     <article className="rounded-xl border border-stone-200 p-5">
@@ -639,11 +872,21 @@ function ApplicationReview({ application }: { application: HostApplication }) {
 
 function PrivacyReview({
   request,
+  onReviewed,
 }: {
   request: NonNullable<Snapshot['prelaunch']>['privacyRequests'][number];
+  onReviewed: () => Promise<void>;
 }) {
   const [reason, setReason] = useState('');
   const mutation = useMutation();
+  async function review(status: 'fulfilled' | 'rejected') {
+    const result = await mutation.run(
+      'review_privacy_request',
+      { id: request.id, status, reason: reason.trim() },
+      'Privacy request outcome recorded',
+    );
+    if (result !== undefined) await onReviewed();
+  }
   return (
     <div className="border-t border-stone-100 py-4 text-xs">
       <p className="font-semibold capitalize">
@@ -652,7 +895,10 @@ function PrivacyReview({
       <p className="mt-2 break-all text-[10px] text-stone-400">
         {request.userId} · {dateLabel(request.createdAt)}
       </p>
-      {request.reason && <p className="mt-2 leading-6">{request.reason}</p>}
+      {request.reason && <p className="mt-2 leading-6">Request: {request.reason}</p>}
+      {request.resolution && (
+        <p className="mt-2 leading-6 text-teal-900">Outcome: {request.resolution}</p>
+      )}
       {request.status === 'pending' && (
         <>
           <label className="mt-3 block">
@@ -669,26 +915,14 @@ function PrivacyReview({
             <Button
               variant="outline"
               disabled={mutation.busy || reason.trim().length < 10}
-              onClick={() =>
-                void mutation.run(
-                  'review_privacy_request',
-                  { id: request.id, status: 'fulfilled', reason: reason.trim() },
-                  'Privacy request outcome recorded',
-                )
-              }
+              onClick={() => void review('fulfilled')}
             >
               Mark fulfilled
             </Button>
             <Button
               variant="ghost"
               disabled={mutation.busy || reason.trim().length < 10}
-              onClick={() =>
-                void mutation.run(
-                  'review_privacy_request',
-                  { id: request.id, status: 'rejected', reason: reason.trim() },
-                  'Privacy request outcome recorded',
-                )
-              }
+              onClick={() => void review('rejected')}
             >
               Reject with reason
             </Button>
