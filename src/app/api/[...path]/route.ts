@@ -11,7 +11,12 @@ import {
   mutate,
 } from '@/lib/server/repository';
 import { DomainError, listingSchema, waitlistSchema } from '@/lib/domain';
-import { adminQueueQuerySchema, profileSchema } from '@/lib/prelaunch';
+import {
+  adminQueueQuerySchema,
+  moderatePublicationSchema,
+  profileSchema,
+  setPublicationSchema,
+} from '@/lib/prelaunch';
 import { siteConfiguration } from '@/lib/config';
 import {
   limitedBody,
@@ -171,6 +176,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
         listingSchema.parse(input);
       if (action === 'update_profile') profileSchema.parse(input);
       if (action === 'toggle_saved') z.object({ listingId: z.uuid() }).parse(input);
+      if (action === 'clear_unavailable_saved') z.strictObject({}).parse(input);
+      if (action === 'set_publication') setPublicationSchema.parse(input);
+      if (action === 'moderate_publication') moderatePublicationSchema.parse(input);
       if (action === 'save_application')
         z.object({
           id: z.uuid().optional(),

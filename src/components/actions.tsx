@@ -79,6 +79,7 @@ export function ActionButton({
   confirm,
   variant = 'default',
   onSuccess,
+  disabled = false,
 }: {
   action: string;
   input: Record<string, unknown>;
@@ -86,6 +87,7 @@ export function ActionButton({
   confirm?: string;
   variant?: 'default' | 'outline' | 'danger' | 'ghost';
   onSuccess?: () => void;
+  disabled?: boolean;
 }) {
   const m = useMutation();
   const titleId = useId();
@@ -106,7 +108,7 @@ export function ActionButton({
   return (
     <div>
       <Button
-        disabled={m.busy}
+        disabled={disabled || m.busy}
         variant={variant}
         onClick={() => {
           if (confirm) {
@@ -144,7 +146,7 @@ export function ActionButton({
           <Button variant="outline" onClick={() => setAsk(false)}>
             Go back
           </Button>
-          <Button variant={variant} disabled={m.busy} onClick={() => void execute()}>
+          <Button variant={variant} disabled={disabled || m.busy} onClick={() => void execute()}>
             {m.busy ? 'Working…' : 'Confirm'}
           </Button>
         </div>

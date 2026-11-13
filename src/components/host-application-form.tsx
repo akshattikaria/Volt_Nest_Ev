@@ -14,6 +14,7 @@ import type {
 import { Feedback, useMutation } from './actions';
 import { Button } from './ui/button';
 import { LocationPicker } from './location-picker';
+import { PublicationControls } from './publication-controls';
 
 const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const statusLabel = (status: string) => status.replaceAll('_', ' ');
@@ -186,9 +187,10 @@ export function HostApplicationForm({
       {application?.status === 'approved' && (
         <p className="mb-5 text-xs leading-6 text-stone-500">
           Saving changes returns this application to draft and removes the published listing until
-          it is approved again.
+          it is approved again. Pausing publication does not require editing your approved details.
         </p>
       )}
+      {application?.listingId && <PublicationControls application={application} />}
       <form
         onSubmit={async (event) => {
           event.preventDefault();

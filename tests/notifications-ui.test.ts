@@ -170,6 +170,25 @@ describe('notification request boundary', () => {
     });
     expect(await response.json()).toMatchObject({ unreadCount: 1 });
   });
+  it.each(['publication_suspended', 'publication_reinstated'] as const)(
+    'serves %s updates through the validated inbox endpoint',
+    async (kind) => {
+      const fixture = inbox();
+      fixture.items[0] = {
+        ...fixture.items[0],
+        kind,
+        title: 'Listing visibility updated',
+        body: 'Open your private application to read the operator note.',
+        href: `/host/listings/${noticeId}/edit`,
+      };
+      backend.rpc.mockResolvedValue({ data: fixture, error: null });
+      const response = await GET(request('GET'));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        items: [{ kind, href: `/host/listings/${noticeId}/edit`, adminScoped: false }],
+      });
+    },
+  );
   it('rejects foreign origins and oversized bodies before mutation', async () => {
     expect(
       (await POST(request('POST', { action: 'read', id: noticeId }, 'https://untrusted.invalid')))

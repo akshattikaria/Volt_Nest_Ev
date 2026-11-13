@@ -10,6 +10,7 @@ Use a staging Supabase project first. Apply all files in `supabase/migrations/` 
 4. `202610290001_prelaunch.sql` — additive v2 prelaunch applications, private photo policies, profile interests, saved chargers, privacy requests, protected leads, administrative MFA and revised RPC boundaries.
 5. `202611080001_notifications.sql` — recipient-owned notifications and transactional event delivery.
 6. `202611110001_admin_queues.sql` — independently paginated administrative queues with bounded queries and administrator MFA.
+7. `202611110002_listing_publication.sql` — independent host pause and administrator suspension, versioned publication actions, events and public visibility gates.
 
 Alternatively review the target project and use the Supabase CLI to apply the complete chain. `supabase/config.toml` prepares a disposable local development stack. Never apply only the v2 migration to an empty database: it upgrades the original schema. Never edit an already-applied migration to change production state.
 

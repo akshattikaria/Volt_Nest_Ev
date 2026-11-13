@@ -4,6 +4,28 @@ export type ApplicationStatus =
   'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected';
 export type ApplicationPhoto = { key: string; url?: string };
 export type ApplicationSchedule = { day: number; opens: number; closes: number };
+// Publication versions are stored as PostgreSQL int4 values.
+const publicationVersion = z.number().int().positive().max(2147483647);
+export const publicationStateSchema = z.object({
+  hostPaused: z.boolean(),
+  adminSuspended: z.boolean(),
+  publicVisible: z.boolean(),
+  moderationReason: z.string().max(1500),
+  version: publicationVersion,
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export type ListingPublication = z.infer<typeof publicationStateSchema>;
+export const setPublicationSchema = z.strictObject({
+  id: z.uuid(),
+  paused: z.boolean(),
+  expectedVersion: publicationVersion,
+});
+export const moderatePublicationSchema = z.strictObject({
+  id: z.uuid(),
+  suspended: z.boolean(),
+  reason: z.string().trim().min(10).max(1500),
+  expectedVersion: publicationVersion,
+});
 export type ApplicationDetails = Partial<
   Omit<Listing, 'id' | 'hostId' | 'status' | 'createdAt' | 'hostName' | 'photos' | 'schedules'>
 > & {
@@ -22,6 +44,7 @@ export type HostApplication = {
   createdAt: string;
   updatedAt: string;
   submittedAt?: string | null;
+  publication?: ListingPublication;
 };
 export type PrivacyRequest = {
   id: string;
@@ -102,6 +125,9 @@ export const prelaunchActions = new Set([
   'privacy_request',
   'withdraw_waitlist',
   'review_privacy_request',
+  'set_publication',
+  'moderate_publication',
+  'clear_unavailable_saved',
 ]);
 export const profileSchema = z
   .object({

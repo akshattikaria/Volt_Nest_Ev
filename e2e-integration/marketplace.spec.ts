@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { randomUUID, createHmac } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
+import type { HostApplication } from '../src/lib/prelaunch';
 const origin = 'http://127.0.0.1:3003',
   api = 'http://127.0.0.1:54331',
   mail = process.env.VOLTNEST_INTEGRATION_MAIL_URL!;
@@ -618,6 +619,337 @@ test.describe.serial('real local Supabase account and host workflows', () => {
       );
     } finally {
       localSql(`update public.profiles set is_admin=true where id='${adminId}';`);
+    }
+  });
+  test('publication controls protect hidden listings through pause, moderation and reapproval', async ({
+    browser,
+    request,
+  }) => {
+    const name = 'Persistent local charging space';
+    async function currentApplication() {
+      const snapshot = await (await host.request.get(origin + '/api/snapshot')).json();
+      const application = (snapshot.prelaunch.applications as HostApplication[]).find(
+        (entry) => entry.details.name === name,
+      );
+      if (!application?.publication) throw new Error('Publication metadata was not returned');
+      return { ...application, publication: application.publication };
+    }
+    const application = await currentApplication();
+    await action(host, 'submit_application', { id: application.id });
+    await action(admin, 'review_application', {
+      id: application.id,
+      status: 'approved',
+      reason: 'Approved for the isolated publication-control journey.',
+    });
+    const initial = await currentApplication();
+    const listingId = initial.listingId!;
+    const photoKey = initial.details.photos![0].key;
+    expect(listingId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(initial.publication.publicVisible).toBe(true);
+
+    const owner = createClient(api, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+      // This journey deliberately spans several review cycles. The local Auth
+      // token lifetime is only one minute, so keep the genuine owner session fresh.
+      auth: { persistSession: false, autoRefreshToken: true },
+    });
+    const weakAdmin = createClient(api, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const publicContext = await browser.newContext();
+    const publicPage = await publicContext.newPage();
+    const hostPage = await host.newPage();
+    const adminPage = await admin.newPage();
+    const errors: string[] = [];
+    for (const page of [publicPage, hostPage, adminPage])
+      page.on('pageerror', (error) => errors.push(error.message));
+
+    async function publicVisibility(visible: boolean) {
+      const detail = await anonymous.rpc('prelaunch_listing', { listing_id: listingId });
+      expect(detail.error).toBeNull();
+      if (visible) expect(detail.data?.id).toBe(listingId);
+      else expect(detail.data).toBeNull();
+      const discovery = await anonymous.rpc('prelaunch_listings', {
+        page_number: 1,
+        page_size: 100,
+      });
+      expect(discovery.error).toBeNull();
+      expect(
+        (discovery.data.listings as { id: string }[]).some((entry) => entry.id === listingId),
+      ).toBe(visible);
+      for (const [table, column] of [
+        ['charger_listings', 'id'],
+        ['connectors', 'listing_id'],
+        ['availability_schedules', 'listing_id'],
+      ] as const) {
+        const rows = await anonymous.from(table).select(column).eq(column, listingId);
+        expect(rows.error).toBeNull();
+        expect(rows.data!.length > 0, `Public ${table} visibility`).toBe(visible);
+      }
+      // A new signature must follow the current publication state. URLs issued
+      // before a pause are deliberately not treated as immediately revocable.
+      const signed = await anonymous.storage.from('charger-drafts').createSignedUrl(photoKey, 60);
+      if (visible) expect(signed.error).toBeNull();
+      else expect(signed.error).not.toBeNull();
+      expect(
+        (await owner.storage.from('charger-drafts').createSignedUrl(photoKey, 60)).error,
+      ).toBeNull();
+    }
+    async function confirm(page: typeof hostPage) {
+      const dialog = page.getByRole('alertdialog');
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
+      await expect(dialog).toBeHidden();
+    }
+    const hostRow = hostPage.locator('article').filter({
+      has: hostPage.getByRole('heading', { name, exact: true }),
+    });
+    const hostPublication = hostRow.getByRole('region', {
+      name: 'Listing publication',
+      exact: true,
+    });
+    const applications = adminPage.getByRole('region', { name: 'Application review', exact: true });
+    const adminRow = applications.locator('article').filter({
+      has: adminPage.getByRole('heading', { name, exact: true }),
+    });
+    const moderation = adminRow.getByRole('region', { name: 'Listing moderation', exact: true });
+    const suspensionReason = 'Review the changed entrance instructions before publication resumes.';
+    const reinstatementReason = 'Review completed; the host can choose when to publish again.';
+
+    try {
+      expect(
+        (await owner.auth.signInWithPassword({ email: hostEmail, password })).error,
+      ).toBeNull();
+      const administrator = await (await admin.request.get(origin + '/api/snapshot')).json();
+      expect(
+        (
+          await weakAdmin.auth.signInWithPassword({
+            email: administrator.user.email,
+            password,
+          })
+        ).error,
+      ).toBeNull();
+      const weakModeration = await weakAdmin.rpc('prelaunch_publication_action', {
+        action_name: 'moderate_publication',
+        payload: {
+          id: application.id,
+          suspended: true,
+          reason: suspensionReason,
+          expectedVersion: initial.publication.version,
+        },
+      });
+      expect(weakModeration.error?.code).toBe('42501');
+      expect(
+        (
+          await request.post(origin + '/api/action', {
+            headers: { Origin: origin },
+            data: {
+              action: 'set_publication',
+              input: {
+                id: application.id,
+                paused: true,
+                expectedVersion: initial.publication.version,
+              },
+            },
+          })
+        ).status(),
+      ).toBe(401);
+      expect(
+        (
+          await driver.request.post(origin + '/api/action', {
+            headers: { Origin: origin },
+            data: {
+              action: 'set_publication',
+              input: {
+                id: application.id,
+                paused: true,
+                expectedVersion: initial.publication.version,
+              },
+            },
+          })
+        ).status(),
+      ).toBe(403);
+      await publicVisibility(true);
+      await action(driver, 'toggle_saved', { listingId });
+      await hostPage.goto(origin + '/host');
+      await hostPublication.getByRole('button', { name: 'Pause listing', exact: true }).click();
+      await confirm(hostPage);
+      await expect(hostPublication.getByText('Hidden from Explore', { exact: true })).toBeVisible();
+      const paused = await currentApplication();
+      expect(paused.publication.hostPaused).toBe(true);
+      expect(paused.publication.version).toBe(initial.publication.version + 1);
+      const replay = await action(host, 'set_publication', {
+        id: application.id,
+        paused: true,
+        expectedVersion: initial.publication.version,
+      });
+      expect(replay.publication.version).toBe(paused.publication.version);
+      const stale = await host.request.post(origin + '/api/action', {
+        headers: { Origin: origin },
+        data: {
+          action: 'set_publication',
+          input: {
+            id: application.id,
+            paused: false,
+            expectedVersion: initial.publication.version,
+          },
+        },
+      });
+      expect(stale.status()).toBe(409);
+      await publicVisibility(false);
+      await publicPage.goto(`${origin}/chargers/${listingId}`);
+      await expect(
+        publicPage.getByRole('heading', { name: 'Charging space unavailable.', exact: true }),
+      ).toBeVisible();
+      await expect(publicPage.getByRole('heading', { name, exact: true })).toHaveCount(0);
+      const savedSnapshot = await (await driver.request.get(origin + '/api/snapshot')).json();
+      expect(savedSnapshot.prelaunch.savedIds).toContain(listingId);
+      expect(
+        savedSnapshot.prelaunch.savedListings.some(
+          (entry: { id: string }) => entry.id === listingId,
+        ),
+      ).toBe(false);
+      expect(savedSnapshot.listings.some((entry: { id: string }) => entry.id === listingId)).toBe(
+        false,
+      );
+      const driverPage = await driver.newPage();
+      await driverPage.goto(origin + '/dashboard');
+      await expect(
+        driverPage.getByText(
+          'Some saved spaces are currently unavailable. They will reappear here if publication resumes.',
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(driverPage.getByText(name, { exact: true })).toHaveCount(0);
+      await driverPage
+        .getByRole('button', { name: 'Remove unavailable saves', exact: true })
+        .click();
+      await confirm(driverPage);
+      await expect(
+        driverPage.getByText(
+          'Some saved spaces are currently unavailable. They will reappear here if publication resumes.',
+          { exact: true },
+        ),
+      ).toHaveCount(0);
+      const cleaned = await (await driver.request.get(origin + '/api/snapshot')).json();
+      expect(cleaned.prelaunch.savedIds).not.toContain(listingId);
+      expect((await action(driver, 'clear_unavailable_saved', {})).removedCount).toBe(0);
+      expect(
+        (
+          await driver.request.post(origin + '/api/action', {
+            headers: { Origin: origin },
+            data: { action: 'toggle_saved', input: { listingId } },
+          })
+        ).ok(),
+      ).toBe(false);
+
+      await hostPublication.getByRole('button', { name: 'Resume listing', exact: true }).click();
+      await confirm(hostPage);
+      await expect(hostPublication.getByText('Visible in Explore', { exact: true })).toBeVisible();
+      await publicVisibility(true);
+      await publicPage.goto(`${origin}/chargers/${listingId}`);
+      await expect(publicPage.getByRole('heading', { name, exact: true })).toBeVisible();
+
+      await adminPage.goto(origin + '/admin');
+      await expect(moderation).toBeVisible();
+      await moderation
+        .getByRole('textbox', { name: 'Listing moderation reason', exact: true })
+        .fill(suspensionReason);
+      await moderation.getByRole('button', { name: 'Suspend listing', exact: true }).click();
+      await confirm(adminPage);
+      await expect(moderation.getByText('Administrator suspended', { exact: true })).toBeVisible();
+      const suspended = await currentApplication();
+      expect(suspended.publication.adminSuspended).toBe(true);
+      const suspensionReplay = await action(admin, 'moderate_publication', {
+        id: application.id,
+        suspended: true,
+        reason: suspensionReason,
+        expectedVersion: suspended.publication.version - 1,
+      });
+      expect(suspensionReplay.publication.version).toBe(suspended.publication.version);
+      await publicPage.goto(`${origin}/chargers/${listingId}`);
+      await expect(
+        publicPage.getByRole('heading', { name: 'Charging space unavailable.', exact: true }),
+      ).toBeVisible();
+      await expect(publicPage.getByText(name, { exact: true })).toHaveCount(0);
+      await expect(publicPage.getByText(suspensionReason, { exact: true })).toHaveCount(0);
+      await hostPage.reload();
+      await expect(hostPublication.getByText(suspensionReason, { exact: true })).toBeVisible();
+      const bypass = await host.request.post(origin + '/api/action', {
+        headers: { Origin: origin },
+        data: {
+          action: 'set_publication',
+          input: {
+            id: application.id,
+            paused: false,
+            expectedVersion: suspended.publication.version,
+          },
+        },
+      });
+      expect(bypass.status()).toBe(403);
+      await action(host, 'save_application', {
+        id: application.id,
+        details: {
+          access: 'The authorized host will meet visitors at the updated signed entrance.',
+        },
+      });
+      await action(host, 'submit_application', { id: application.id });
+      await action(admin, 'review_application', {
+        id: application.id,
+        status: 'approved',
+        reason: 'Application content re-reviewed; publication moderation remains separate.',
+      });
+      const reapproved = await currentApplication();
+      expect(reapproved.status).toBe('approved');
+      expect(reapproved.publication.adminSuspended).toBe(true);
+      expect(reapproved.publication.publicVisible).toBe(false);
+      await publicVisibility(false);
+      await hostPage.reload();
+      await hostPublication.getByRole('button', { name: 'Pause listing', exact: true }).click();
+      await confirm(hostPage);
+      await expect(
+        hostPublication.getByRole('button', { name: 'Resume listing', exact: true }),
+      ).toBeDisabled();
+
+      await applications.getByRole('button', { name: 'Refresh applications' }).click();
+      await expect(moderation.getByText('Host paused', { exact: true })).toBeVisible();
+      await moderation
+        .getByRole('textbox', { name: 'Listing moderation reason', exact: true })
+        .fill(reinstatementReason);
+      await moderation.getByRole('button', { name: 'Reinstate listing', exact: true }).click();
+      await confirm(adminPage);
+      const reinstated = await currentApplication();
+      expect(reinstated.publication).toMatchObject({
+        hostPaused: true,
+        adminSuspended: false,
+        publicVisible: false,
+      });
+      await publicVisibility(false);
+      await hostPage.reload();
+      await expect(hostPublication.getByText(reinstatementReason, { exact: true })).toBeVisible();
+      await hostPublication.getByRole('button', { name: 'Resume listing', exact: true }).click();
+      await confirm(hostPage);
+      await expect(hostPublication.getByText('Visible in Explore', { exact: true })).toBeVisible();
+      await publicVisibility(true);
+
+      const inbox = await (await host.request.get(origin + '/api/notifications')).json();
+      for (const kind of ['publication_suspended', 'publication_reinstated']) {
+        const notification = inbox.items.find((item: { kind: string }) => item.kind === kind);
+        expect(notification).toBeTruthy();
+        expect(notification.href).toBe(`/host/listings/${application.id}/edit`);
+        expect(notification.body).not.toContain(suspensionReason);
+        expect(notification.body).not.toContain(reinstatementReason);
+      }
+      const otherInbox = await (await driver.request.get(origin + '/api/notifications')).json();
+      expect(
+        otherInbox.items.some((item: { kind: string }) => item.kind.startsWith('publication_')),
+      ).toBe(false);
+      expect(errors).toEqual([]);
+    } finally {
+      await owner.auth.signOut({ scope: 'local' });
+      await weakAdmin.auth.signOut({ scope: 'local' });
+      await publicContext.close();
+      await hostPage.close();
+      await adminPage.close();
     }
   });
 });

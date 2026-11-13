@@ -12,6 +12,8 @@ import { openDemoStore } from './demo-store';
 import { assertDemoActionAllowed, demoAdminAllowed } from './demo-security';
 const empty = { listings: [], bookings: [], payments: [], ledger: [], history: [], waitlist: [] };
 function databaseFailure(error: { message: string; code?: string }) {
+  if (error.code === '40001')
+    return new DomainError('Listing publication changed. Refresh its status and try again.', 409);
   if (error.code === '42501')
     return new DomainError(
       'You do not have permission for this action. Administrators must verify two-factor authentication.',
@@ -144,7 +146,11 @@ export async function mutate(action: string, input: Record<string, unknown>) {
     throw new DomainError('Reservations and charging payments are not open during prelaunch.', 409);
   if (!c.user) throw new DomainError('Sign in to continue', 401);
   const client = await supabase();
-  const { data, error } = await client.rpc('prelaunch_action', {
+  const rpc =
+    action === 'set_publication' || action === 'moderate_publication'
+      ? 'prelaunch_publication_action'
+      : 'prelaunch_action';
+  const { data, error } = await client.rpc(rpc, {
     action_name: action,
     payload: input,
   });

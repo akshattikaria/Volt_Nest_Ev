@@ -84,3 +84,5 @@ Signed-in Supabase users have a private `/notifications` inbox and unread bell. 
 Notification email templates are prepared but no notification sender is active. Authentication email tests use local capture only. No real reservation, payment or advertising activation is introduced by this sprint.
 
 Administrative application, privacy and waitlist queues have independent pagination and filters. Reviews retain the applied view, and account history shows the operator's recorded privacy outcome. Search links recover from stale page numbers; confirmation errors appear inside their dialog; keyboard users can skip repeated navigation and dismiss the mobile menu. See [workflow reliability](docs/RELIABILITY.md).
+
+Hosts can pause a published listing; MFA-authorized administrators can independently suspend and reinstate it with a recorded reason. Editing and approval retain those decisions. Versioned actions prevent stale changes, and hidden listings leave public discovery, detail pages, saved-list details and new photo signing. See [listing publication and privacy limits](docs/PUBLICATION.md).

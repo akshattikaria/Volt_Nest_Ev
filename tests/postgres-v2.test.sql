@@ -137,6 +137,9 @@ insert into connectors(listing_id,connector_type,current_type,power_kw,vehicle_c
  select c.id,'Type 2','AC',7.4,array['car'] from cap_chargers c;
 insert into availability_schedules(listing_id,day_of_week,opens_minute,closes_minute)
  select c.id,1,360,1200 from cap_chargers c;
+-- Current discovery requires a reviewed v2 application, not merely a legacy status flag.
+insert into host_applications(owner_id,listing_id,status,details)
+ select '10000000-0000-4000-a000-000000000002',c.id,'approved',jsonb_build_object('name','Cap test space '||c.i,'city','Pune') from cap_chargers c;
 set local role authenticated;select set_config('request.jwt.claim.sub','10000000-0000-4000-a000-000000000001',true);
 do $$declare item record;begin for item in select id from cap_chargers where i<=99 loop perform prelaunch_action('toggle_saved',jsonb_build_object('listingId',item.id));end loop;end;$$;
 select test_assert(jsonb_array_length(prelaunch_dashboard()->'savedIds')=100,'Saved charger capacity is enforced server-side at 100');

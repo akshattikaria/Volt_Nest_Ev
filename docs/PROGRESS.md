@@ -1,6 +1,6 @@
 # Implementation and verification record
 
-Latest verification: 11 November 2026 (India time). The original v2 verification was 7 November. VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
+Latest verification: 14 November 2026 (India time). The original v2 verification was 7 November. VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
 
 ## Implemented
 
@@ -22,10 +22,10 @@ Current source checks and explicitly identified earlier v2 smoke checks are reco
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | TypeScript                                                | Passed                                                                                                       |
 | ESLint                                                    | Passed                                                                                                       |
-| Vitest unit/security/SSR tests                            | 97 passed in 11 files                                                                                        |
-| Disposable PostgreSQL migration/RLS/RPC/upgrade tests     | 229 assertions passed, including 39 original-engine, 54 notification and 64 independent admin queue checks   |
+| Vitest unit/security/SSR tests                            | 109 passed in 12 files                                                                                       |
+| Disposable PostgreSQL migration/RLS/RPC/upgrade tests     | 357 assertions passed: 229 previous checks, 116 publication checks and 12 upgrade checks                     |
 | Desktop/mobile demo and public-content Playwright suite   | 24 cases passed across the existing suite and corrected recovery regressions                                 |
-| Desktop/mobile credential-free prelaunch Playwright suite | 12 passed                                                                                                    |
+| Desktop/mobile credential-free prelaunch Playwright suite | 14 passed                                                                                                    |
 | Production build                                          | Passed with APP_MODE=preview                                                                                 |
 | Earlier v2 production-built browser smoke                 | Passed at 1440px and 390px: hydration, nonce CSP, navigation, readiness, closed mutations and no ad requests |
 | Earlier v2 OpenStreetMap/Leaflet production smoke         | Actual tiles downloaded and rendered through the environment's supported proxy                               |
@@ -63,3 +63,11 @@ Administrative applications, privacy requests and waitlist entries now have inde
 Discovery recovers stale shared/history page numbers; filter changes reset pagination. Backend action errors appear inside the active confirmation dialog with retry controls. A single skip link focuses the main content, and mobile navigation supports Escape, outside dismissal, route changes and desktop resizing. Account preferences cannot retain an invalid host-only vehicle value after switching to driver interest. Privacy history now shows the operator outcome separately from the user's original request.
 
 Local checks passed 97 unit tests and all 229 SQL assertions. The first browser run found ambiguous new test selectors and a duplicate skip link; those were corrected. All 24 demo/recovery cases and 12 prelaunch cases also passed together in [CI run 42982327039](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/42982327039), alongside the unit, database and production-build jobs. The expanded real Supabase suite adds independent queue navigation, applied-filter preservation, genuine administrator access revocation and delayed-review/network-failure recovery. That initial CI run passed its existing two service journeys but caught an exact-label locator ambiguity in the third; select locators now use the accessible combobox role and actions have a bounded timeout. The current full-service verification is linked from [draft PR #1](https://github.com/akshattikaria/Volt_Nest_Ev/pull/1). No local partial stack is counted as passing service verification. See RELIABILITY.md for behavior and boundaries.
+
+## Listing publication controls — 14 November
+
+Hosts can pause and resume listing publication independently of administrator suspension. MFA-authorized administrators record a private reason when suspending or reinstating a listing. Saving, resubmitting or approving an application retains those independent decisions. State changes require a current integer version and fixed-order row locks; repeated desired states do not duplicate audit history or notifications. Unavailable saved references can be cleaned up without removing visible bookmarks.
+
+Public discovery, detail RPCs, direct row reads, saved-list details and new photo signing share the same visibility predicate. Owners and properly authenticated administrators retain private evidence access. Hidden and unknown charger links show the same recovery screen. Existing photo links and legacy public objects have the limits documented in PUBLICATION.md; a shared image can remain public through another visible listing.
+
+Resumed verification found and fixed a legacy upgrade edge: deliberate reinstatement restores a disabled linked listing only when its application is still approved, preserves the host pause, and never promotes an unreviewed draft. Approval notification wording now distinguishes review approval from actual publication. The SQL harness passed all 357 assertions, unit checks passed all 109 tests, and the desktop/mobile prelaunch browser suite passed all 14 cases. The expanded fourth real Supabase journey covers pause/resume, moderation, reapproval, public RLS/Storage, bookmarks, stale versions and generic private notifications; current full-service results are linked from draft PR #1. No hosted provider configuration, paid services, live payments, advertising activation, main merge or Render deployment was performed.

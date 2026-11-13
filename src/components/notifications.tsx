@@ -278,8 +278,8 @@ export function NotificationsInbox({
           <Inbox size={34} className="mx-auto mb-5 text-teal-700" />
           <h2 className="text-xl font-semibold">You’re all caught up.</h2>
           <p className="mx-auto mt-3 max-w-md text-sm leading-7 muted">
-            Application and privacy-request updates will appear here when there’s something to
-            review.
+            Updates about your application, listing and privacy requests will appear here when
+            there’s something to review.
           </p>
           <a href="/dashboard" className="mt-5 inline-block text-sm text-teal-800 underline">
             Back to your dashboard

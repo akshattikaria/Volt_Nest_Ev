@@ -8,6 +8,8 @@ export const notificationKinds = [
   'privacy_requested',
   'privacy_fulfilled',
   'privacy_rejected',
+  'publication_suspended',
+  'publication_reinstated',
 ] as const;
 
 /** Notification links come from known product events, never arbitrary destinations. */

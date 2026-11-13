@@ -21,9 +21,12 @@ run_sql < tests/postgres.test.sql
 run_sql < tests/postgres-upgrade-fixture.sql
 for migration in supabase/migrations/*.sql; do
   case "$migration" in *20261019*) continue ;; esac
+  case "$migration" in *202611110002*) run_sql < tests/publication-upgrade-fixture.sql ;; esac
   run_sql < "$migration"
+  case "$migration" in *202611110002*) run_sql < tests/publication-upgrade.test.sql ;; esac
 done
 run_sql < tests/postgres-v2.test.sql
 
 run_sql < tests/notifications.test.sql
 run_sql < tests/admin-queues.test.sql
+run_sql < tests/publication.test.sql

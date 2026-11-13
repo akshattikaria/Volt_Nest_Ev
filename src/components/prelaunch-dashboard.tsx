@@ -28,6 +28,7 @@ import type {
 } from '@/lib/prelaunch';
 import { Button } from './ui/button';
 import { ActionButton, Feedback, useMutation } from './actions';
+import { PublicationControls } from './publication-controls';
 
 const labels: Record<string, string> = {
   draft: 'Draft',
@@ -218,6 +219,24 @@ export function PrelaunchDashboard({
                 action="Explore charging spaces"
               />
             )}
+            {(data?.savedIds.length ?? 0) > saved.length && (
+              <div className="border-t border-stone-100 px-6 py-4 text-xs leading-6 text-stone-500">
+                <p>
+                  Some saved spaces are currently unavailable. They will reappear here if
+                  publication resumes.
+                </p>
+                <div className="mt-3">
+                  <ActionButton
+                    action="clear_unavailable_saved"
+                    input={{}}
+                    variant="ghost"
+                    confirm="Remove bookmarks for spaces that are currently unavailable? Bookmarks for spaces still visible in Explore will be kept."
+                  >
+                    Remove unavailable saves
+                  </ActionButton>
+                </div>
+              </div>
+            )}
           </section>
           <section className="panel h-fit p-6">
             <h2 className="text-xl font-semibold">Your launch preferences</h2>
@@ -309,6 +328,7 @@ function ApplicationRow({ application }: { application: HostApplication }) {
           {application.reviewReason}
         </p>
       )}
+      <PublicationControls application={application} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-[10px] text-stone-400">
           Revision {application.revision} · Updated {dateLabel(application.updatedAt)}
@@ -828,6 +848,7 @@ function ApplicationReview({
           Previous feedback: {application.reviewReason}
         </p>
       )}
+      <PublicationControls application={application} administrator onRefresh={onReviewed} />
       {application.status === 'submitted' && (
         <div className="mt-4 border-t border-stone-100 pt-4">
           <label className="block">
