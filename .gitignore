@@ -36,3 +36,7 @@ coverage/
 .vercel/
 .DS_Store
 Thumbs.db
+
+# Supabase CLI-generated local metadata; never part of application source.
+supabase/.temp/
+supabase/.branches/

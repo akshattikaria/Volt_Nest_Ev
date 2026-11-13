@@ -5,10 +5,19 @@ import { ArrowRight, CheckCircle2, Leaf } from 'lucide-react';
 import { waitlistSchema } from '@/lib/domain';
 import { Button } from './ui/button';
 import { Feedback, useMutation } from './actions';
-export function WaitlistForm() {
+import { Captcha } from './captcha';
+export function WaitlistForm({
+  mode = 'demo',
+  canSubmit = true,
+}: {
+  mode?: string;
+  canSubmit?: boolean;
+}) {
   const m = useMutation();
   const [error, setError] = useState(''),
-    [done, setDone] = useState(false);
+    [done, setDone] = useState(false),
+    [captchaToken, setCaptchaToken] = useState(''),
+    [attempt, setAttempt] = useState(0);
   return (
     <div className="page grid max-w-5xl items-center gap-12 py-12 md:grid-cols-2">
       <div>
@@ -24,20 +33,35 @@ export function WaitlistForm() {
         </p>
         <div className="mt-8 rounded-2xl bg-[#eaf0df] p-5 text-xs leading-6 text-teal-900">
           <Leaf size={22} className="mb-3" />
-          We’re a student-built startup experiment. This demo can stay online while we study,
-          listen, and plan. Joining is free and creates no booking or financial obligation.
+          {mode === 'demo'
+            ? 'This is a fictional demonstration. Submissions are isolated test data and no launch emails are sent.'
+            : 'VoltNest is preparing a commission-free charging community. Joining creates no booking or financial obligation; charging fees will be paid directly to hosts when reservations launch.'}
         </div>
       </div>
       <section className="panel p-7">
-        {done ? (
+        {!canSubmit || mode === 'preview' ? (
+          <div className="space-y-4 py-8">
+            <h2 className="text-2xl font-semibold">The waitlist opens soon.</h2>
+            <p className="text-sm leading-7 muted">
+              We’re preparing our launch list. Please check back soon to register your interest.
+            </p>
+            <Link href="/guides" className="text-sm text-teal-800 underline">
+              Explore our charging guides
+            </Link>
+          </div>
+        ) : done ? (
           <div className="py-8 text-center">
             <CheckCircle2 size={42} className="mx-auto mb-5 text-teal-700" />
             <h2 className="text-2xl font-semibold">You’re in good company.</h2>
             <p className="my-4 text-sm leading-6 muted">
-              You’re on the list. We’ll reach out when there’s news about your city.
+              {mode === 'demo'
+                ? 'Your test submission is saved in the demo. No real launch emails will be sent.'
+                : 'Your interest is recorded. Thank you for helping us shape VoltNest.'}
             </p>
             <Button asChild variant="outline">
-              <Link href="/explore">Explore the demo</Link>
+              <Link href="/explore">
+                {mode === 'demo' ? 'Explore the demo' : 'Explore VoltNest'}
+              </Link>
             </Button>
           </div>
         ) : (
@@ -60,8 +84,14 @@ export function WaitlistForm() {
                 return;
               }
               setError('');
-              const result = await m.run('waitlist', v.data, 'You’re on the list');
+              const result = await m.run(
+                'waitlist',
+                { ...v.data, captchaToken },
+                'Your interest is recorded',
+              );
               if (result) setDone(true);
+              setCaptchaToken('');
+              setAttempt((v) => v + 1);
             }}
           >
             <h2 className="mb-5 text-2xl font-semibold">A place on the list.</h2>
@@ -116,6 +146,7 @@ export function WaitlistForm() {
               to VoltNest storing these details and contacting me about launch and relevant
               research. I can request removal. Read our privacy information below.
             </label>
+            {mode === 'supabase' && <Captcha key={attempt} onToken={setCaptchaToken} />}
             <Button className="w-full" disabled={m.busy}>
               Join the waitlist <ArrowRight size={16} />
             </Button>
@@ -125,7 +156,10 @@ export function WaitlistForm() {
               <Link href="/privacy" className="underline">
                 Privacy information
               </Link>
-              . In demo mode, submissions are local test data and will not receive launch emails.
+              .{' '}
+              {mode === 'demo'
+                ? 'Demo submissions are test data and will not receive launch emails.'
+                : 'You can withdraw consent from account settings after verifying the same email address.'}
             </p>
           </form>
         )}

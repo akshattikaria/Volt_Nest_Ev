@@ -2,12 +2,9 @@ import { cookies } from 'next/headers';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServerClient } from '@supabase/ssr';
 import { User } from '../domain';
+import { resolveRuntime } from '../config';
 import { assertDemoRoleAllowed, demoAdminAllowed } from './demo-security';
-export const appMode = (): 'demo' | 'supabase' => {
-  const mode = process.env.APP_MODE ?? 'demo';
-  if (mode !== 'demo' && mode !== 'supabase') throw new Error('APP_MODE must be demo or supabase');
-  return mode;
-};
+export const appMode = resolveRuntime;
 const sessionGlobal = globalThis as typeof globalThis & { voltnestDevSecret?: string };
 const devSecret = (sessionGlobal.voltnestDevSecret ??= randomBytes(32).toString('hex'));
 function secret() {
@@ -50,7 +47,14 @@ export async function supabase() {
       },
       setAll(values) {
         try {
-          values.forEach(({ name, value, options }) => jar.set(name, value, options));
+          values.forEach(({ name, value, options }) =>
+            jar.set(name, value, {
+              ...options,
+              httpOnly: true,
+              sameSite: 'lax',
+              secure: process.env.NODE_ENV === 'production',
+            }),
+          );
         } catch {
           /* Server component refresh is handled through auth route. */
         }
@@ -59,6 +63,7 @@ export async function supabase() {
   });
 }
 export async function context() {
+  if (appMode() === 'preview') return { mode: 'preview' as const, workspace: null, user: null };
   if (appMode() === 'demo') {
     const cookie = (await cookies()).get('vn_demo')?.value;
     const session = cookie ? decodeSession(cookie) : null;

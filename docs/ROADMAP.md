@@ -1,11 +1,19 @@
 # Sustainable next steps
 
-Keep the application in prelaunch mode during exams. With roughly five hours per week, maintain the demo and record user feedback instead of launching unattended physical reservations.
+## Coding release v2
 
-1. **Before sharing the portfolio:** complete hosted Supabase Auth/Storage QA, publish privacy contact/retention information if collecting real interest, review branding, and rehearse the full local demo.
-2. **Before Christmas acquisition:** speak with 5–10 EV drivers and 3–5 authorized operators; validate connector demand, access friction, host safety authorization, price expectations and realistic availability. Avoid installing or buying chargers.
-3. **Next engineering slices:** day-specific and exception schedules; explicit manual-request response deadline and auto-refund; multiple connectors/parallel bays; a private address vault; multiple photos; account recovery; filtered admin booking search and real user analytics; moderation reasons; dispute resolution/audit; cleanup/retention tools.
-4. **Before any paid pilot:** Indian marketplace payment-provider approval, settlement architecture, tax/GST review, cancellation terms reviewed with counsel, host due diligence, incident handling, access-support plan, email/SMS notifications, charger operational verification and geographic limits. Do not collect and redistribute third-party funds with the simulator.
-5. **After validation:** hardware/OCPI/OCPP integration only if justified, metered readings and reconciliation, reliability scoring and richer host reporting. Reserved time remains distinct from guaranteed kWh.
+Prepare the real commission-free prelaunch product and optional AdSense integration without creating external accounts or changing the live demo. Preserve the end-to-end fictional simulator for development. See PROGRESS.md for executed checks and current limits.
 
-Use the ₹5,000 initial budget for actual validation costs and necessary compliance advice. The local demo itself has no service charges. Avoid paid map APIs and idle infrastructure.
+## At year-end or next year
+
+1. Configure a staging Supabase project, SMTP and CAPTCHA, and perform hosted Auth/Storage QA with two accounts plus one MFA administrator.
+2. Choose real privacy/contact/retention and support procedures. Practice application review and privacy-request processing before gathering meaningful customer data.
+3. Validate demand with drivers and authorized operators. Keep real reservations disabled while availability, compatibility and access conditions are being checked.
+4. Review and deliberately replace the old demo using the prepared Render configuration. The credential-free preview can be published before real signup if desired.
+5. Apply for AdSense only when the content/site/account is ready. Verify CMP behavior and ad placements before activation. No approval or earnings are guaranteed.
+
+## Separate future reservation release
+
+Implement actual direct-to-host payment arrangements and session attestations without treating simulator records as real transactions. Review host authorization, physical access, cancellation/no-show terms, incident handling and support. Exact residential-address exchange, multi-bay capacity, metered energy and hardware integrations remain future work.
+
+Keep the ₹5,000 budget and approximately five-hour weekly capacity in mind. Avoid paid background services and ad-driven product complexity before there is a useful network and traffic.

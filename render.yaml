@@ -1,5 +1,5 @@
-# Prepared only. Creating this file does not create a service or deploy anything.
-# Full demo preview: one Node process with ephemeral SQLite, not production storage.
+# VoltNest v2 product preview. Commit to a release branch first; do not sync a live
+# Blueprint until ready. Credentials/ads/real bookings are intentionally absent.
 services:
   - type: web
     name: voltnest-demo
@@ -10,7 +10,7 @@ services:
     autoDeployTrigger: 'off'
     buildCommand: npm ci --include=dev && npm run build
     startCommand: bash scripts/start-cloud-preview.sh
-    healthCheckPath: /login
+    healthCheckPath: /api/health/ready
     envVars:
       - key: NODE_VERSION
         value: 24.19.0
@@ -19,10 +19,8 @@ services:
       - key: NEXT_TELEMETRY_DISABLED
         value: '1'
       - key: APP_MODE
-        value: demo
-      - key: PUBLIC_DEMO
-        value: 'true'
-      - key: SESSION_SECRET
-        generateValue: true
-      - key: DEMO_DATA_DIR
-        value: /tmp/voltnest-demo
+        value: preview
+      - key: ADS_ENABLED
+        value: 'false'
+      - key: ADS_CMP_ENABLED
+        value: 'false'

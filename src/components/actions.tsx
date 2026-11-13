@@ -79,6 +79,7 @@ export function ActionButton({
   confirm,
   variant = 'default',
   onSuccess,
+  disabled = false,
 }: {
   action: string;
   input: Record<string, unknown>;
@@ -86,9 +87,11 @@ export function ActionButton({
   confirm?: string;
   variant?: 'default' | 'outline' | 'danger' | 'ghost';
   onSuccess?: () => void;
+  disabled?: boolean;
 }) {
   const m = useMutation();
   const titleId = useId();
+  const descriptionId = useId();
   const [ask, setAsk] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -105,18 +108,24 @@ export function ActionButton({
   return (
     <div>
       <Button
-        disabled={m.busy}
+        disabled={disabled || m.busy}
         variant={variant}
-        onClick={() => (confirm ? setAsk(true) : void execute())}
+        onClick={() => {
+          if (confirm) {
+            m.clear();
+            setAsk(true);
+          } else void execute();
+        }}
       >
         {m.busy ? <Loader2 size={15} className="animate-spin" /> : null}
         {children}
       </Button>
-      <Feedback error={m.error} message={m.message} />
+      <Feedback error={ask ? undefined : m.error} message={m.message} />
       <dialog
         ref={dialog}
         role="alertdialog"
         aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         onCancel={() => setAsk(false)}
         onClose={() => setAsk(false)}
         className="panel fixed inset-0 m-auto w-[calc(100%-40px)] max-w-md p-6 backdrop:bg-teal-950/40"
@@ -129,13 +138,16 @@ export function ActionButton({
             <X size={20} />
           </button>
         </div>
-        <p className="my-5 text-sm leading-6 text-stone-600">{confirm}</p>
+        <p id={descriptionId} className="my-5 text-sm leading-6 text-stone-600">
+          {confirm}
+        </p>
+        <Feedback error={m.error} />
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setAsk(false)}>
             Go back
           </Button>
-          <Button variant={variant} disabled={m.busy} onClick={() => void execute()}>
-            Confirm
+          <Button variant={variant} disabled={disabled || m.busy} onClick={() => void execute()}>
+            {m.busy ? 'Working…' : 'Confirm'}
           </Button>
         </div>
       </dialog>

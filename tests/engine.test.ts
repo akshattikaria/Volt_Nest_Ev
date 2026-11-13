@@ -186,8 +186,8 @@ describe('Payments, lifecycle and ledger', () => {
     const complete = store.mutate(host, 'complete', { bookingId: b.id }, now) as Booking;
     expect(complete.status).toBe('completed');
     const ledger = store.snapshot(host, now).ledger;
-    expect(ledger.find((e) => e.kind === 'host_earning')?.amount).toBe(17600);
-    expect(ledger.find((e) => e.kind === 'commission')?.amount).toBe(2400);
+    expect(ledger.find((e) => e.kind === 'host_earning')?.amount).toBe(20000);
+    expect(ledger.find((e) => e.kind === 'commission')).toBeUndefined();
     expect(() => store.mutate(host, 'complete', { bookingId: b.id }, now)).toThrow();
   });
   it('waits for manual host approval, refunds rejection, and releases the slot', () => {

@@ -1,51 +1,73 @@
 # Implementation and verification record
 
-Date: 19 October 2026 (India time). No public deployment or paid service purchase was performed.
+Latest verification: 14 November 2026 (India time). The original v2 verification was 7 November. VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
 
-## Delivered phases
+## Implemented
 
-1. Foundation — Next.js App Router, TypeScript, Tailwind, reusable shadcn/ui Button foundation, teal/sage design tokens, original illustrations, responsive header/mobile navigation, loading/error/empty states, accessible form feedback, visual toasts and native confirmation dialogs.
-2. Discovery — fictional Mumbai, Pune, Bengaluru and Delhi listings; search/technical/price filters; geolocation city selection; interactive Leaflet map with OpenStreetMap tiles and approximate pins; listing details and slot selection.
-3. Booking — atomic server-backed SQLite holds, overlap triggers, expiry, immutable price/policy quote, server-verified HMAC simulator events, deposit/balance idempotency, cancellations/refunds/no-shows/host failures, driver code, host check-in/start/completion, receipts and history.
-4. Marketplace — signed isolated local demo workspaces, driver/host/admin personas, dual-purpose real account design, host create/edit/pause, manual requests, driver history, Supabase SSR Auth + refresh proxy, Storage integration and normalized PostgreSQL migrations/RPCs.
-5. Administration — restricted moderation, booking/payment/refund review, estimated earnings/commission, consent-based deduplicated waitlist, basic abuse controls, protected admin assignment and prelaunch booking gate.
-6. Quality — unit/integration, independent-process concurrency, actual PostgreSQL RLS/migration tests, desktop/mobile browser journeys, production build/smoke test and deployment/security documentation.
+- Explicit credential-free preview, fictional development demo and Supabase runtimes; missing production configuration never silently switches to demo.
+- Zero commission for new simulator policies and database settings, preserving historical booking/ledger/earnings values. Future charging fees are paid directly to hosts.
+- Account confirmation/resend/recovery/reset, profile preferences, saved chargers, account export, verified waitlist withdrawal and operator-reviewed deletion requests.
+- Partial host drafts, private sanitized photo galleries, weekly IST schedules, approximate map picker, submission/revision history and review reasons.
+- Administrator AAL2/MFA authorization throughout RLS/RPC access, functional application/privacy review queues, audit events and paginated discovery/admin interfaces.
+- Protected server-only anonymous lead submissions with CAPTCHA, bounded bodies, salted source identifiers, per-source limits and an atomic global 100/hour backstop.
+- Real prelaunch booking/payment/session writes denied through HTTP and SQL. The existing development simulator remains interactive end to end.
+- Shareable filters, saved chargers, four original guides, mode-aware metadata/sitemap, privacy/contact/terms and optional AdSense/CMP integration disabled by default.
+- CI, readiness checks, safe environment examples and setup/deployment documentation.
 
-A Git repository was initialized after the original empty-workspace implementation. Final stable source and docs are committed locally. Nothing was pushed.
+## Fresh executed checks
 
-## Successfully executed
+Current source checks and explicitly identified earlier v2 smoke checks are recorded below. The sprint notes distinguish executed checks from external activation work.
 
-| Check                          | Result                                                                                                                           |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run typecheck`            | Passed                                                                                                                           |
-| `npm run lint`                 | Passed, no findings                                                                                                              |
-| `npm test`                     | 38 tests passed across 2 files                                                                                                   |
-| `npm run test:db`              | All three migrations applied to PostgreSQL 17; 39 assertions passed                                                              |
-| `npm run build`                | Passed on Next.js 16.4.2 / React 19.3.1 / Node 24.19                                                                             |
-| `npm run test:e2e`             | 14 passed: 7 journeys at desktop and Pixel 7 viewport sizes                                                                      |
-| Production-built browser smoke | Login, future slot, deposit, confirmation and successful callback replay worked; 12 map tiles loaded; no uncaught browser errors |
-| `npm audit --omit=dev`         | 0 reported runtime dependency vulnerabilities at execution time                                                                  |
+| Check                                                     | Result                                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| TypeScript                                                | Passed                                                                                                       |
+| ESLint                                                    | Passed                                                                                                       |
+| Vitest unit/security/SSR tests                            | 109 passed in 12 files                                                                                       |
+| Disposable PostgreSQL migration/RLS/RPC/upgrade tests     | 357 assertions passed: 229 previous checks, 116 publication checks and 12 upgrade checks                     |
+| Desktop/mobile demo and public-content Playwright suite   | 24 cases passed across the existing suite and corrected recovery regressions                                 |
+| Desktop/mobile credential-free prelaunch Playwright suite | 14 passed                                                                                                    |
+| Production build                                          | Passed with APP_MODE=preview                                                                                 |
+| Earlier v2 production-built browser smoke                 | Passed at 1440px and 390px: hydration, nonce CSP, navigation, readiness, closed mutations and no ad requests |
+| Earlier v2 OpenStreetMap/Leaflet production smoke         | Actual tiles downloaded and rendered through the environment's supported proxy                               |
+| Earlier v2 runtime dependency audit                       | 0 reported vulnerabilities at that verification time                                                         |
+| Source secret/forbidden-file scan                         | No known credential patterns or forbidden database/env files found                                           |
 
-Browser journeys cover discovery/filters/map/navigation, deposit + balance + code verification + session completion + receipt, failed payment/replay/retry + cancellation/refund, waitlist/admin denial/moderation, host listing creation/edit/review status, manual host rejection/full refund, same-origin enforcement and separate browser-workspace isolation.
+Verification caught and corrected a local internal-host/origin mismatch, zero-commission test locator ambiguity, streamed robots metadata locator ambiguity, an administrator privacy-action contract mismatch and misleading image fallback behavior. New database cases cover actual administrator privacy resolution/audit/export and the global lead cap. Browser tests were rerun successfully after the fixes.
 
-Database checks execute with actual anonymous/authenticated PostgreSQL roles: no metadata admin escalation or direct financial writes, own profile/listing visibility, no cross-owner edits, private waitlist, Storage folder ownership policy, prelaunch gate, overlap constraint, idempotency, price/deposit calculations including 50%, full refund, expiry, residential coordinate rounding and access to disabled listings only for previously booked drivers/owners/admins. The Storage schema is a test harness; its HTTP service is not included.
+## Publication and deployment boundary
 
-## Bugs found and corrected
+The source upgrade is published on `work/voltnest-v2-prelaunch`, separately from main. The original MVP baseline remains main commit e7965a2d520560242a5b18ef303f44f74ce8e28b. Its Render demo was deployed and verified on 19 October 2026. This coding release makes no new claim about that website's current uptime.
 
-- SQLite insert trigger ran before UPSERT conflict handling, falsely blocking payment state updates. It now excludes the current booking and independently protects inserts and updates.
-- Next.js 16 dev-origin restrictions blocked hydration on 127.0.0.1. The explicit local allowed-origin configuration restores development interactivity.
-- Request origin checking initially used Next's normalized URL host. It now checks the incoming Host origin (or optional explicit APP_ORIGIN) so loopback and deployed hosts work without disabling CSRF checks.
-- Rapid map filter changes triggered Leaflet animation cleanup errors. Animation was disabled and map resize/cleanup is observed.
-- A booked driver lost the listing after admin disabling. Their booking now retains listing access while public discovery excludes the facility.
-- A 100% configured deposit would have created an unnecessary zero-value balance stage. Full deposits mark payment paid directly; earnings/commission skip zero-value ledger entries.
-- Host earnings are scoped to their own hosted bookings when the same real user also drives.
-- Browser tests were corrected to wait for checkout navigation and target headings instead of Next's duplicate route-announcement text.
+Do not merge/sync the new render.yaml until intentionally replacing the demo. Render Blueprint Auto Sync can apply configuration changes independently of service auto-deploy settings. See DEPLOYMENT.md.
 
-## Not verified or intentionally limited
+## Deferred external verification and operational limits
 
-- No external Supabase credentials were available. Hosted email confirmation/delivery, password login/session refresh, live Storage HTTP upload behavior and Vercel deployment have not been executed. Database migrations/RLS/RPCs were executed locally against PostgreSQL with a Supabase-shaped auth/storage harness.
-- The complete interactive booking demonstration runs locally with SQLite; do not present it as production PostgreSQL persistence. Vercel should use Supabase prelaunch mode, with booking creation disabled.
-- No real provider, money collection, redistribution, payouts, GST invoice, electrical verification, charger telemetry or operational energy guarantee exists.
-- Daily repeating schedules, one connector and one cover photo per listing; no per-day exceptions, private exact-address sharing, automatic manual-request timeout, notifications, full dispute resolution, self-service deletion/account recovery or emergency support.
-- Waitlist rate limits are basic prototype controls; public acquisition needs edge controls/CAPTCHA, a real privacy contact and retention/deletion operations.
-- No comprehensive accessibility audit, hosted provider penetration test or external legal/payment/safety review is claimed.
+No hosted Supabase, SMTP, CAPTCHA or AdSense account is configured. Hosted Auth email/refresh/recovery, actual Storage HTTP policies and provider configuration require credential-backed QA later. The disposable SQL harness is not a substitute for those services. AdSense approval, live CMP configuration, ad serving and revenue remain unverified and disabled.
+
+Real reservations, payment collection/payouts, physical charger verification, private residential-address exchange, hardware control and incident-response operations remain outside this prelaunch release. Deletion requests require actual operator cleanup and an audit outcome; no automatic deletion worker is claimed. Real privacy contact, retention/support procedures and provider setup must be completed before customer acquisition. Free hosting can sleep, pause or hit quotas; no uptime guarantee is made.
+
+## Notifications and full service integration sprint — 10 November
+
+The private `/notifications` inbox and unread bell are implemented with transactional application/privacy events, immutable-event deduplication, recipient isolation, administrator MFA, stable pagination and idempotent read controls. Prepared notification email templates perform no delivery. Real notification email sending, advertisements and charging payments remain disabled.
+
+The pinned Supabase CLI 3.0.0 harness starts an isolated project with actual Auth, PostgreSQL, Storage and Mailpit. Two new browser journeys passed against these services in [Quality run 42866207443](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/42866207443): real captured-email confirmation/recovery, changed-password login, profile persistence in a new browser context, token refresh, sanitized private photo upload/access, host revision/publication, real administrator TOTP, and notification delivery/isolation/read behavior. The separate application job passed all 24 existing desktop/mobile journeys, unit checks and production build; the database job passed 165 assertions. No provider account or external email recipient was used.
+
+The coding environment's 7.9GB filesystem could not unpack the full Supabase database/storage images. Its smaller diagnostic did not pass signup and is not counted as service verification. The successful full standard suite in GitHub CI is the authoritative integration result. Temporary diagnostic containers, network, gateway and images were cleaned up. See LOCAL-INTEGRATION.md for repeatable commands and resource requirements.
+
+Hosted SMTP delivery, actual CAPTCHA provider configuration and hosted Supabase operations still require activation QA later. The local Auth bypass is development-only; production verification is not weakened. This remains a draft code release with main and Render untouched.
+
+## Workflow recovery and independent administration — 11 November
+
+Administrative applications, privacy requests and waitlist entries now have independent pages, totals, search and status filters. Applying or reviewing one queue retains the others' pages. Stable refresh reads the latest requested query even when a review completes late; failed searches can be retried, and authorization-denied refreshes clear previously loaded private rows. The new additive migration leaves existing dashboard clients compatible and requires current administrator status plus AAL2 for every queue read.
+
+Discovery recovers stale shared/history page numbers; filter changes reset pagination. Backend action errors appear inside the active confirmation dialog with retry controls. A single skip link focuses the main content, and mobile navigation supports Escape, outside dismissal, route changes and desktop resizing. Account preferences cannot retain an invalid host-only vehicle value after switching to driver interest. Privacy history now shows the operator outcome separately from the user's original request.
+
+Local checks passed 97 unit tests and all 229 SQL assertions. The first browser run found ambiguous new test selectors and a duplicate skip link; those were corrected. All 24 demo/recovery cases and 12 prelaunch cases also passed together in [CI run 42982327039](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/42982327039), alongside the unit, database and production-build jobs. The expanded real Supabase suite adds independent queue navigation, applied-filter preservation, genuine administrator access revocation and delayed-review/network-failure recovery. That initial CI run passed its existing two service journeys but caught an exact-label locator ambiguity in the third; select locators now use the accessible combobox role and actions have a bounded timeout. The current full-service verification is linked from [draft PR #1](https://github.com/akshattikaria/Volt_Nest_Ev/pull/1). No local partial stack is counted as passing service verification. See RELIABILITY.md for behavior and boundaries.
+
+## Listing publication controls — 14 November
+
+Hosts can pause and resume listing publication independently of administrator suspension. MFA-authorized administrators record a private reason when suspending or reinstating a listing. Saving, resubmitting or approving an application retains those independent decisions. State changes require a current integer version and fixed-order row locks; repeated desired states do not duplicate audit history or notifications. Unavailable saved references can be cleaned up without removing visible bookmarks.
+
+Public discovery, detail RPCs, direct row reads, saved-list details and new photo signing share the same visibility predicate. Owners and properly authenticated administrators retain private evidence access. Hidden and unknown charger links show the same recovery screen. Existing photo links and legacy public objects have the limits documented in PUBLICATION.md; a shared image can remain public through another visible listing.
+
+Resumed verification found and fixed a legacy upgrade edge: deliberate reinstatement restores a disabled linked listing only when its application is still approved, preserves the host pause, and never promotes an unreviewed draft. Approval notification wording now distinguishes review approval from actual publication. The SQL harness passed all 357 assertions, unit checks passed all 109 tests, and the desktop/mobile prelaunch browser suite passed all 14 cases. The expanded fourth real Supabase journey covers pause/resume, moderation, reapproval, public RLS/Storage, bookmarks, stale versions and generic private notifications; current full-service results are linked from draft PR #1. No hosted provider configuration, paid services, live payments, advertising activation, main merge or Render deployment was performed.
