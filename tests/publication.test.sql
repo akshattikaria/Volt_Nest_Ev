@@ -34,8 +34,8 @@ select prelaunch_action('submit_application',jsonb_build_object('id',:'app2'));
 
 select set_config('request.jwt.claim.sub','40000000-0000-4000-a000-000000000003',true);
 select set_config('request.jwt.claims','{"aal":"aal2"}',true);
-select prelaunch_action('review_application',jsonb_build_object('id',:'app','status','approved','reason','Reviewed for disposable prelaunch publication.'))->>'listingId' as listing \gset
-select prelaunch_action('review_application',jsonb_build_object('id',:'app2','status','approved','reason','Reviewed the second disposable test facility.'))->>'listingId' as listing2 \gset
+select prelaunch_action('review_application',jsonb_build_object('id',:'app','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer,'status','approved','reason','Reviewed for disposable prelaunch publication.'))->>'listingId' as listing \gset
+select prelaunch_action('review_application',jsonb_build_object('id',:'app2','expectedRevision',(prelaunch_application(:'app2')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app2')->>'submissionVersion')::integer,'status','approved','reason','Reviewed the second disposable test facility.'))->>'listingId' as listing2 \gset
 select test_assert((prelaunch_application(:'app')->'publication'->>'publicVisible')::boolean,'Approved application and listing begin publicly visible');
 select test_assert((prelaunch_application(:'app')->'publication'->>'version')::integer=1,'Application approval does not rewrite independent publication intent');
 
@@ -142,7 +142,7 @@ select test_assert(prelaunch_application(:'app')->'publication'->>'moderationRea
 select set_config('request.jwt.claim.sub','40000000-0000-4000-a000-000000000001',true);
 select prelaunch_action('submit_application',jsonb_build_object('id',:'app'));
 select set_config('request.jwt.claim.sub','40000000-0000-4000-a000-000000000003',true);
-select prelaunch_action('review_application',jsonb_build_object('id',:'app','status','approved','reason','Revision reviewed without changing the host pause.'));
+select prelaunch_action('review_application',jsonb_build_object('id',:'app','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer,'status','approved','reason','Revision reviewed without changing the host pause.'));
 select test_assert((prelaunch_application(:'app')->'publication'->>'hostPaused')::boolean and not (prelaunch_application(:'app')->'publication'->>'publicVisible')::boolean,'Reapproval cannot automatically clear the hosts pause');
 select test_assert((prelaunch_application(:'app')->'publication'->>'version')::integer=6,'Review approval leaves publication concurrency state untouched');
 select set_config('request.jwt.claim.sub','40000000-0000-4000-a000-000000000001',true);

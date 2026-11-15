@@ -11,6 +11,9 @@ Use a staging Supabase project first. Apply all files in `supabase/migrations/` 
 5. `202611080001_notifications.sql` — recipient-owned notifications and transactional event delivery.
 6. `202611110001_admin_queues.sql` — independently paginated administrative queues with bounded queries and administrator MFA.
 7. `202611110002_listing_publication.sql` — independent host pause and administrator suspension, versioned publication actions, events and public visibility gates.
+8. `202611140001_review_validation.sql` — exact application revision/submission checks, null-safe nested validation, and minute-based midnight schedule bounds.
+9. `202611140002_upload_budgets.sql` — atomic photo storage/rate/concurrency budgets, legacy object accounting, and protected orphan deletion claims.
+10. `202611140003_readiness.sql` — read-only schema compatibility probe required by the application's readiness endpoint.
 
 Alternatively review the target project and use the Supabase CLI to apply the complete chain. `supabase/config.toml` prepares a disposable local development stack. Never apply only the v2 migration to an empty database: it upgrades the original schema. Never edit an already-applied migration to change production state.
 
@@ -44,7 +47,9 @@ All **new v2** uploads go to private `charger-drafts` storage. The trusted serve
 
 Legacy images already stored in the original public `charger-photos` bucket remain to avoid destructive link changes. New authenticated inserts to that legacy bucket are revoked. This compatibility behavior does not make legacy public objects private retroactively. Review existing uploads before real customer acquisition; never upload identity documents, entry codes or sensitive residential information.
 
-Orphan cleanup permits deletion only for genuinely unreferenced owned draft objects. A periodic retention policy and actual Storage cleanup remain operator responsibilities; deleting object metadata in SQL is not a substitute for deleting the underlying stored object through supported facilities.
+Photo admission now reserves worst-case bytes and processing capacity in a service-only transaction before reading or decoding the upload. Existing bucket objects count toward the budget. Bounded lazy cleanup claims only old unreferenced objects; claimed objects cannot be reattached while Storage API deletion is in progress. Referenced draft and published photos are retained. See [upload budgets and cleanup](UPLOADS.md). A broader account-retention policy remains an operator responsibility; deleting object metadata in SQL is not a substitute for deleting the underlying stored object through supported facilities.
+
+Administrator review requests must carry both `expectedRevision` and `expectedSubmissionVersion` from the application shown to the reviewer. Every resubmission increments the submission version, including submissions without edits. Stale decisions return a conflict instead of approving different content. Apply migrations before deploying the new code in Supabase mode; old clients will need to refresh before reviewing. Preview mode requires no database.
 
 ## Booking engine and prelaunch gate
 

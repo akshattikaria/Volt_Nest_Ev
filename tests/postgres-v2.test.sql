@@ -51,12 +51,12 @@ select test_denied(format($q$select prelaunch_action('review_application','{"id"
 select set_config('request.jwt.claims','{"aal":"aal2"}',true);
 select test_assert(is_admin(),'Administrator MFA enables restricted review');
 select test_failure(format($q$select prelaunch_action('review_application','{"id":"%s","status":"changes_requested","reason":""}')$q$,:'app'),'explain','Change requests require actionable review reasons');
-select prelaunch_action('review_application',jsonb_build_object('id',:'app','status','changes_requested','reason','Please clarify the access conditions.'));
+select prelaunch_action('review_application',jsonb_build_object('id',:'app','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer,'status','changes_requested','reason','Please clarify the access conditions.'));
 select set_config('request.jwt.claim.sub','10000000-0000-4000-a000-000000000002',true);
 select prelaunch_action('save_application',jsonb_build_object('id',:'app','details',jsonb_build_object('access','Host will meet the driver at the signed parking entry.')));
 select prelaunch_action('submit_application',jsonb_build_object('id',:'app'));
 select set_config('request.jwt.claim.sub','10000000-0000-4000-a000-000000000003',true);
-select prelaunch_action('review_application',jsonb_build_object('id',:'app','status','approved','reason','Reviewed for prelaunch publication.'))->>'listingId' as listing \gset
+select prelaunch_action('review_application',jsonb_build_object('id',:'app','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer,'status','approved','reason','Reviewed for prelaunch publication.'))->>'listingId' as listing \gset
 select test_assert((select public_lat=19.06 and public_lng=72.83 from charger_listings where id=:'listing'),'Publication rounds residential coordinates in SQL');
 select test_assert((select count(*) from availability_schedules where listing_id=:'listing')=1,'Publication preserves a weekday-only schedule');
 select test_assert(jsonb_array_length(prelaunch_dashboard()->'reviews')=4,'Application submission and review history is auditable');

@@ -13,7 +13,10 @@ import { assertDemoActionAllowed, demoAdminAllowed } from './demo-security';
 const empty = { listings: [], bookings: [], payments: [], ledger: [], history: [], waitlist: [] };
 function databaseFailure(error: { message: string; code?: string }) {
   if (error.code === '40001')
-    return new DomainError('Listing publication changed. Refresh its status and try again.', 409);
+    return new DomainError(
+      'This application or listing changed. Refresh its status and try again.',
+      409,
+    );
   if (error.code === '42501')
     return new DomainError(
       'You do not have permission for this action. Administrators must verify two-factor authentication.',
@@ -22,15 +25,34 @@ function databaseFailure(error: { message: string; code?: string }) {
   return new DomainError(error.message, error.code === 'P0002' ? 404 : 400);
 }
 export type DashboardQuery = { page?: number; pageSize?: number; search?: string; status?: string };
-async function signApplicationPhotos(application: HostApplication) {
-  if (!application.details.photos?.length) return;
+/** Batch under the current user's Storage/RLS permissions; never use service credentials. */
+async function signPhotoKeys(keys: string[]) {
+  const unique = [...new Set(keys)];
+  const urls = new Map<string, string>();
+  if (!unique.length) return urls;
   const client = await supabase();
-  application.details.photos = await Promise.all(
-    application.details.photos.map(async (photo) => {
-      const { data } = await client.storage.from('charger-drafts').createSignedUrl(photo.key, 600);
-      return { key: photo.key, ...(data?.signedUrl ? { url: data.signedUrl } : {}) };
-    }),
+  // A listing page can contain several photos per item. Keep provider requests bounded.
+  for (let offset = 0; offset < unique.length; offset += 100) {
+    const { data } = await client.storage
+      .from('charger-drafts')
+      .createSignedUrls(unique.slice(offset, offset + 100), 600);
+    for (const photo of data || [])
+      if (photo.path && photo.signedUrl && !photo.error) urls.set(photo.path, photo.signedUrl);
+  }
+  return urls;
+}
+async function signApplicationPhotos(applications: HostApplication[]) {
+  const urls = await signPhotoKeys(
+    applications.flatMap((application) =>
+      (application.details.photos || []).map((photo) => photo.key),
+    ),
   );
+  for (const application of applications)
+    if (application.details.photos)
+      application.details.photos = application.details.photos.map(({ key }) => ({
+        key,
+        ...(urls.has(key) ? { url: urls.get(key)! } : {}),
+      }));
 }
 
 export async function getAdminQueue(query: AdminQueueQuery): Promise<AdminQueuePage> {
@@ -48,7 +70,7 @@ export async function getAdminQueue(query: AdminQueueQuery): Promise<AdminQueueP
   });
   if (error) throw databaseFailure(error);
   const result = data as AdminQueuePage;
-  if (result.queue === 'applications') await Promise.all(result.items.map(signApplicationPhotos));
+  if (result.queue === 'applications') await signApplicationPhotos(result.items);
   return result;
 }
 
@@ -64,7 +86,7 @@ export async function getPrelaunchDashboard(
   });
   if (error) throw databaseFailure(error);
   const dashboard = data as PrelaunchDashboard;
-  await Promise.all((dashboard.applications || []).map(signApplicationPhotos));
+  await signApplicationPhotos(dashboard.applications || []);
   return dashboard;
 }
 export async function getSnapshot(query: DashboardQuery = {}): Promise<Snapshot> {
@@ -87,35 +109,8 @@ export async function getSnapshot(query: DashboardQuery = {}): Promise<Snapshot>
       store.close();
     }
   }
-  const client = await supabase();
-  const { data, error } = await client.rpc('prelaunch_listings', {
-    page_number: 1,
-    page_size: 100,
-    search_text: '',
-    city_filter: '',
-    connector_filter: '',
-    vehicle_filter: '',
-    speed_filter: '',
-    max_price_paise: 1000000,
-    available_only: false,
-  });
-  if (error) throw databaseFailure(error);
-  const listings = (data.listings || []) as (Listing & { photoKeys?: string[] })[];
-  await Promise.all(
-    listings.map(async (listing) => {
-      if (!listing.photoKeys?.length) return;
-      const { data: photo } = await client.storage
-        .from('charger-drafts')
-        .createSignedUrl(listing.photoKeys[0], 600);
-      if (photo?.signedUrl) listing.image = photo.signedUrl;
-    }),
-  );
   const prelaunch = c.user ? await getPrelaunchDashboard(query) : undefined;
-  if (prelaunch?.savedListings?.length) {
-    const saved = await signListingPhotos(prelaunch.savedListings);
-    for (const listing of saved)
-      if (!listings.some((existing) => existing.id === listing.id)) listings.push(listing);
-  }
+  const listings = await signListingPhotos(prelaunch?.savedListings || []);
   return {
     ...empty,
     listings,
@@ -180,25 +175,47 @@ export type DiscoveryQuery = {
   available?: boolean;
 };
 async function signListingPhotos(listings: Listing[]) {
-  const client = await supabase();
-  await Promise.all(
-    listings.map(async (listing) => {
-      const keys = (listing as Listing & { photoKeys?: string[] }).photoKeys || [];
-      const photos = await Promise.all(
-        keys.map(async (key) => {
-          const { data } = await client.storage.from('charger-drafts').createSignedUrl(key, 600);
-          return data?.signedUrl;
-        }),
-      );
-      const urls = photos.filter((url): url is string => !!url);
-      if (urls.length) {
-        listing.image = urls[0];
-        (listing as Listing & { photos?: string[] }).photos = urls;
-      }
-    }),
-  );
+  const keysFor = (listing: Listing) =>
+    (listing as Listing & { photoKeys?: string[] }).photoKeys || [];
+  const signed = await signPhotoKeys(listings.flatMap(keysFor));
+  for (const listing of listings) {
+    const urls = keysFor(listing).flatMap((key) => (signed.has(key) ? [signed.get(key)!] : []));
+    if (urls.length) {
+      listing.image = urls[0];
+      (listing as Listing & { photos?: string[] }).photos = urls;
+    }
+  }
   return listings;
 }
+/** Public discovery loads its requested result page through /api/listings.
+ * Do not fetch dashboards or sign a separate hundred-listing snapshot first.
+ */
+export async function getDiscoverySnapshot() {
+  const c = await context();
+  if (c.mode !== 'supabase') {
+    const snapshot = await getSnapshot();
+    return {
+      listings: snapshot.listings,
+      user: snapshot.user,
+      mode: snapshot.mode,
+      savedIds: [] as string[],
+    };
+  }
+  let savedIds: string[] = [];
+  if (c.user) {
+    const { data, error } = await (
+      await supabase()
+    )
+      .from('saved_chargers')
+      .select('listing_id')
+      .eq('user_id', c.user.id)
+      .limit(100);
+    if (error) throw databaseFailure(error);
+    savedIds = (data || []).map((row) => row.listing_id as string);
+  }
+  return { listings: [] as Listing[], user: c.user, mode: c.mode, savedIds };
+}
+
 export async function getPublicListings(query: DiscoveryQuery = {}) {
   const c = await context(),
     page = query.page || 1,
@@ -253,11 +270,6 @@ export async function getHostApplication(id: string): Promise<HostApplication | 
   if (error) throw databaseFailure(error);
   if (!data) return null;
   const application = data as HostApplication;
-  application.details.photos = await Promise.all(
-    (application.details.photos || []).map(async (photo) => {
-      const { data } = await client.storage.from('charger-drafts').createSignedUrl(photo.key, 600);
-      return { key: photo.key, ...(data?.signedUrl ? { url: data.signedUrl } : {}) };
-    }),
-  );
+  await signApplicationPhotos([application]);
   return application;
 }

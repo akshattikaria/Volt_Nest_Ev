@@ -21,6 +21,22 @@ async function action(context: BrowserContext, name: string, input: object) {
   expect(response.status(), `Action ${name} failed`).toBe(200);
   return (await response.json()).data;
 }
+async function reviewApplication(
+  context: BrowserContext,
+  input: { id: string; status: 'approved' | 'rejected' | 'changes_requested'; reason: string },
+) {
+  const response = await host.request.get(origin + '/api/prelaunch');
+  expect(response.status()).toBe(200);
+  const application = ((await response.json()).applications as HostApplication[]).find(
+    (item) => item.id === input.id,
+  );
+  expect(application, 'The reviewer must use a current submitted version').toBeTruthy();
+  return action(context, 'review_application', {
+    ...input,
+    expectedRevision: application!.revision,
+    expectedSubmissionVersion: application!.submissionVersion,
+  });
+}
 async function mailLink(context: BrowserContext, email: string, type: 'signup' | 'recovery') {
   let found = '';
   await expect
@@ -281,7 +297,7 @@ test.describe.serial('real local Supabase account and host workflows', () => {
     expect(
       queue.items.some((item: { kind: string }) => item.kind === 'application_submitted'),
     ).toBe(true);
-    await action(admin, 'review_application', {
+    await reviewApplication(admin, {
       id: app.id,
       status: 'changes_requested',
       reason: 'Please clarify the access conditions.',
@@ -295,7 +311,7 @@ test.describe.serial('real local Supabase account and host workflows', () => {
       },
     });
     await action(host, 'submit_application', { id: app.id });
-    await action(admin, 'review_application', {
+    await reviewApplication(admin, {
       id: app.id,
       status: 'approved',
       reason: 'Reviewed and approved for the prelaunch test.',
@@ -636,7 +652,7 @@ test.describe.serial('real local Supabase account and host workflows', () => {
     }
     const application = await currentApplication();
     await action(host, 'submit_application', { id: application.id });
-    await action(admin, 'review_application', {
+    await reviewApplication(admin, {
       id: application.id,
       status: 'approved',
       reason: 'Approved for the isolated publication-control journey.',
@@ -893,7 +909,7 @@ test.describe.serial('real local Supabase account and host workflows', () => {
         },
       });
       await action(host, 'submit_application', { id: application.id });
-      await action(admin, 'review_application', {
+      await reviewApplication(admin, {
         id: application.id,
         status: 'approved',
         reason: 'Application content re-reviewed; publication moderation remains separate.',
@@ -950,6 +966,109 @@ test.describe.serial('real local Supabase account and host workflows', () => {
       await publicContext.close();
       await hostPage.close();
       await adminPage.close();
+    }
+  });
+
+  test('audit regressions enforce upload budgets and exact review versions while publishing boundary schedules', async () => {
+    const health = await host.request.get(origin + '/api/health/ready');
+    expect(health.status()).toBe(200);
+    const image = await sharp({
+      create: { width: 40, height: 40, channels: 3, background: '#008877' },
+    })
+      .png()
+      .toBuffer();
+    // This is the disposable local stack only. Its prior journey uploaded the
+    // host's first photo; reaching a count budget must deny further admission.
+    localSql('update public.photo_upload_policy set account_objects=1 where id=true;');
+    try {
+      const denied = await host.request.post(origin + '/api/upload', {
+        headers: { Origin: origin },
+        multipart: { file: { name: 'over-budget.png', mimeType: 'image/png', buffer: image } },
+      });
+      expect(denied.status()).toBe(429);
+      expect((await denied.json()).error).toContain('limit');
+    } finally {
+      localSql('update public.photo_upload_policy set account_objects=60 where id=true;');
+    }
+    const snapshot = await (await host.request.get(origin + '/api/snapshot')).json();
+    const original = (snapshot.prelaunch.applications as HostApplication[]).find(
+      (a) => a.details.photos?.length,
+    );
+    expect(original).toBeTruthy();
+    const draft = (await action(host, 'save_application', {
+      details: {
+        ...original!.details,
+        name: 'Audit boundary charging space',
+        price: 80000,
+        duration: 30,
+        photos: original!.details.photos!.map(({ key }) => ({ key })),
+        schedules: [
+          { day: 1, opens: 1410, closes: 1440 },
+          { day: 2, opens: 0, closes: 30 },
+        ],
+      },
+    })) as HostApplication;
+    const malformed = await host.request.post(origin + '/api/action', {
+      headers: { Origin: origin },
+      data: { action: 'save_application', input: { id: draft.id, details: { schedules: [{}] } } },
+    });
+    expect(malformed.status()).toBe(400);
+    const first = (await action(host, 'submit_application', { id: draft.id })) as HostApplication;
+    const review = (application: HostApplication, status: 'approved' | 'changes_requested') => ({
+      id: application.id,
+      status,
+      reason: 'Review the exact current facility information before publication.',
+      expectedRevision: application.revision,
+      expectedSubmissionVersion: application.submissionVersion,
+    });
+    await action(admin, 'review_application', review(first, 'changes_requested'));
+    const resubmitted = (await action(host, 'submit_application', {
+      id: draft.id,
+    })) as HostApplication;
+    expect(resubmitted.revision).toBe(first.revision);
+    expect(resubmitted.submissionVersion).toBeGreaterThan(first.submissionVersion);
+    const staleDecision = async (application: HostApplication) => {
+      const response = await admin.request.post(origin + '/api/action', {
+        headers: { Origin: origin },
+        data: { action: 'review_application', input: review(application, 'approved') },
+      });
+      expect(response.status()).toBe(409);
+    };
+    await staleDecision(first);
+    await action(admin, 'review_application', review(resubmitted, 'changes_requested'));
+    await action(host, 'save_application', {
+      id: draft.id,
+      details: { access: 'Meet the authorized host at the newly marked parking entrance.' },
+    });
+    const edited = (await action(host, 'submit_application', { id: draft.id })) as HostApplication;
+    expect(edited.revision).toBeGreaterThan(resubmitted.revision);
+    await staleDecision(resubmitted);
+    const approved = (await action(
+      admin,
+      'review_application',
+      review(edited, 'approved'),
+    )) as HostApplication;
+    expect(approved.status).toBe('approved');
+    expect(approved.publication?.publicVisible).toBe(true);
+    const page = await host.newPage();
+    try {
+      await page.goto(origin + '/explore?city=All+cities&view=list');
+      await expect(
+        page.getByRole('heading', { name: 'Audit boundary charging space', exact: true }),
+      ).toBeVisible();
+      const rows = await anonymous
+        .from('availability_schedules')
+        .select('opens_minute,closes_minute')
+        .eq('listing_id', approved.listingId!);
+      expect(rows.error).toBeNull();
+      expect(rows.data).toEqual(
+        expect.arrayContaining([
+          { opens_minute: 1410, closes_minute: 1440 },
+          { opens_minute: 0, closes_minute: 30 },
+        ]),
+      );
+    } finally {
+      await page.close();
     }
   });
 });

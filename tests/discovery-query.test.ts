@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   discoveryDefaults,
+  maximumListingPrice,
   readDiscoveryQuery,
   writeDiscoveryQuery,
 } from '../src/lib/discovery-query';
+import { filterListings, listingSchema } from '../src/lib/domain';
+import { demoListings } from '../src/lib/fixtures';
 
 describe('shareable discovery filters', () => {
   it('restores a bookmarked city, connector, vehicle and map selection', () => {
@@ -41,12 +44,30 @@ describe('shareable discovery filters', () => {
       connector: '',
       vehicle: '',
       speed: '',
-      maxPrice: 60000,
+      maxPrice: maximumListingPrice,
       view: 'split',
     });
     expect(invalid.q).toHaveLength(100);
-    expect(readDiscoveryQuery(new URLSearchParams('price=-50')).maxPrice).toBe(5000);
-    expect(readDiscoveryQuery(new URLSearchParams('price=999999')).maxPrice).toBe(60000);
+    expect(readDiscoveryQuery(new URLSearchParams('price=-50')).maxPrice).toBe(100);
+    expect(readDiscoveryQuery(new URLSearchParams('price=999999999')).maxPrice).toBe(
+      maximumListingPrice,
+    );
+  });
+  it('includes every accepted host price by default and preserves a higher shared limit', () => {
+    const listings = [80000, maximumListingPrice].map((price, index) => ({
+      ...demoListings[0],
+      id: `expensive-${index}`,
+      price,
+    }));
+    for (const listing of listings)
+      expect(listingSchema.safeParse({ ...listing, authorized: true }).success).toBe(true);
+    const defaults = readDiscoveryQuery(new URLSearchParams('city=All+cities'));
+    expect(filterListings(listings, defaults)).toHaveLength(2);
+    const filtered = readDiscoveryQuery(new URLSearchParams('city=All+cities&price=80000'));
+    expect(filterListings(listings, filtered).map((listing) => listing.price)).toEqual([80000]);
+    expect(readDiscoveryQuery(new URLSearchParams(writeDiscoveryQuery(filtered)))).toEqual(
+      filtered,
+    );
   });
   it('keeps clean default links and preserves a dedicated map view', () => {
     expect(writeDiscoveryQuery(discoveryDefaults)).toBe('');

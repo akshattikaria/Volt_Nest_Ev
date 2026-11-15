@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -31,7 +31,7 @@ function DemoDashboard({
       kind === 'admin' ||
       (kind === 'host' ? mine.some((l) => l.id === b.listingId) : b.driverId === s.user?.id),
   );
-  const completed = bs.filter((b) => b.status === 'completed'),
+  const completed = bs.filter((b) => b.sessionStatus === 'completed'),
     upcoming = bs.filter((b) => ['held', 'pending_approval', 'confirmed'].includes(b.status));
   const ledgerScope =
     kind === 'host' ? s.ledger.filter((e) => bs.some((b) => b.id === e.bookingId)) : s.ledger;

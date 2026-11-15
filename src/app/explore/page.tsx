@@ -1,5 +1,5 @@
 import { Discovery } from '@/components/discovery';
-import { getSnapshot } from '@/lib/server/repository';
+import { getDiscoverySnapshot } from '@/lib/server/repository';
 import { publicMetadata } from '@/lib/site-metadata';
 export function generateMetadata() {
   return publicMetadata(
@@ -9,14 +9,14 @@ export function generateMetadata() {
   );
 }
 export default async function ExplorePage() {
-  const s = await getSnapshot();
+  const s = await getDiscoverySnapshot();
   return (
     <Discovery
       listings={s.listings}
       demo={s.mode === 'demo'}
       user={s.user}
       serverSearch={s.mode === 'supabase'}
-      savedIds={s.prelaunch?.savedIds}
+      savedIds={s.savedIds}
     />
   );
 }

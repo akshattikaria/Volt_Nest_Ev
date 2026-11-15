@@ -1,6 +1,6 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { Discovery } from '@/components/discovery';
-import { getSnapshot } from '@/lib/server/repository';
+import { getDiscoverySnapshot } from '@/lib/server/repository';
 import { AdBanner } from '@/components/advertising';
 import { GuideCards } from '@/components/guides';
 import { publicMetadata } from '@/lib/site-metadata';
@@ -12,7 +12,7 @@ export function generateMetadata() {
   );
 }
 export default async function Home() {
-  const s = await getSnapshot();
+  const s = await getDiscoverySnapshot();
   return (
     <>
       <Discovery
@@ -20,7 +20,7 @@ export default async function Home() {
         demo={s.mode === 'demo'}
         user={s.user}
         serverSearch={s.mode === 'supabase'}
-        savedIds={s.prelaunch?.savedIds}
+        savedIds={s.savedIds}
       />
       <section className="page !pt-0 max-w-5xl">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">

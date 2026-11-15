@@ -45,7 +45,7 @@ select test_denied(format($q$select mark_notification_read('%s')$q$,:'admin_noti
 select test_assert((mark_all_notifications_read(clock_timestamp())->>'updatedCount')::integer=0,'Admin AAL1 cannot batch-acknowledge protected alerts');
 select test_assert(jsonb_array_length(export_account()->'notifications')=0,'Account export cannot bypass administrative MFA');
 select set_config('request.jwt.claims','{"aal":"aal2"}',true);
-select prelaunch_action('review_application',jsonb_build_object('id',:'app','status','changes_requested','reason','Please clarify the supplied cable type.'));
+select prelaunch_action('review_application',jsonb_build_object('id',:'app','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer,'status','changes_requested','reason','Please clarify the supplied cable type.'));
 select set_config('request.jwt.claim.sub','20000000-0000-4000-a000-000000000001',true);
 select test_assert(notification_inbox()->'items'->0->>'kind'='application_changes_requested','Review feedback creates the host change-request alert');
 select test_assert(notification_inbox()->'items'->0->>'href'='/host/listings/'||:'app'||'/edit','Owner alerts link to that host application');
@@ -56,14 +56,14 @@ select prelaunch_action('save_application',jsonb_build_object('id',:'app','detai
 select prelaunch_action('submit_application',jsonb_build_object('id',:'app'));
 select set_config('request.jwt.claim.sub','20000000-0000-4000-a000-000000000002',true);
 select test_assert((select count(*) from notifications where kind='application_submitted')=2,'A new application revision produces a new administrator alert');
-select prelaunch_action('review_application',jsonb_build_object('id',:'app','status','approved','reason','Reviewed for prelaunch publication.'));
-select test_domain_error(format($q$select prelaunch_action('review_application','{"id":"%s","status":"approved","reason":"Repeated review request"}')$q$,:'app'),'Retrying a processed review is rejected without another event');
+select prelaunch_action('review_application',jsonb_build_object('id',:'app','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer,'status','approved','reason','Reviewed for prelaunch publication.'));
+select test_domain_error(format('select prelaunch_action(%L,%L::jsonb)','review_application',jsonb_build_object('id',:'app','status','approved','reason','Repeated review request','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer)::text),'Retrying a processed review is rejected without another event');
 select set_config('request.jwt.claim.sub','20000000-0000-4000-a000-000000000001',true);
 select test_assert(notification_inbox()->'items'->0->>'kind'='application_approved','Approval creates a host outcome notification');
 select prelaunch_action('save_application',jsonb_build_object('id',:'app','details',jsonb_build_object('access','A new revision requests another review of host entry arrangements.')));
 select prelaunch_action('submit_application',jsonb_build_object('id',:'app'));
 select set_config('request.jwt.claim.sub','20000000-0000-4000-a000-000000000002',true);
-select prelaunch_action('review_application',jsonb_build_object('id',:'app','status','rejected','reason','Facility authorization requires clarification.'));
+select prelaunch_action('review_application',jsonb_build_object('id',:'app','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer,'status','rejected','reason','Facility authorization requires clarification.'));
 select set_config('request.jwt.claim.sub','20000000-0000-4000-a000-000000000001',true);
 select test_assert(notification_inbox()->'items'->0->>'kind'='application_rejected','A rejected revision creates a host outcome notification');
 reset role;
@@ -114,7 +114,7 @@ select prelaunch_action('submit_application',jsonb_build_object('id',:'app'));
 select test_domain_error(format($q$select prelaunch_action('submit_application','{"id":"%s"}')$q$,:'app'),'A repeated submit callback cannot emit another event');
 select set_config('request.jwt.claim.sub','20000000-0000-4000-a000-000000000004',true);
 select test_assert((notification_inbox()->>'unreadCount')::integer=:'before_resubmit'::integer+1,'A genuine resubmission without a draft edit still notifies administrators');
-select prelaunch_action('review_application',jsonb_build_object('id',:'app','status','changes_requested','reason','Please revise the authorization details.'));
+select prelaunch_action('review_application',jsonb_build_object('id',:'app','expectedRevision',(prelaunch_application(:'app')->>'revision')::integer,'expectedSubmissionVersion',(prelaunch_application(:'app')->>'submissionVersion')::integer,'status','changes_requested','reason','Please revise the authorization details.'));
 select notification_inbox()->>'unreadCount' as before_same_revision \gset
 select set_config('request.jwt.claim.sub','20000000-0000-4000-a000-000000000001',true);
 select prelaunch_action('submit_application',jsonb_build_object('id',:'app'));

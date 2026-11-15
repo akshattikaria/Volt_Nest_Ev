@@ -1,25 +1,39 @@
 import { DomainError } from '../domain';
 import { createHmac } from 'node:crypto';
 /** Read the actual body size; Content-Length is advisory and may be absent. */
-export async function limitedBody(request: Request, maximum: number): Promise<Uint8Array> {
+export async function limitedBody(
+  request: Request,
+  maximum: number,
+  timeoutMs?: number,
+): Promise<Uint8Array> {
   const length = Number(request.headers.get('content-length'));
   if (Number.isFinite(length) && length > maximum) throw new DomainError('Request too large', 413);
   const reader = request.body?.getReader();
   if (!reader) return new Uint8Array();
   const chunks: Uint8Array[] = [];
   let total = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = timeoutMs
+    ? new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new DomainError('Upload timed out. Please retry.', 408));
+          void reader.cancel().catch(() => {});
+        }, timeoutMs);
+      })
+    : undefined;
   try {
     for (;;) {
-      const part = await reader.read();
+      const part = await (deadline ? Promise.race([reader.read(), deadline]) : reader.read());
       if (part.done) break;
       total += part.value.byteLength;
       if (total > maximum) {
-        await reader.cancel();
+        void reader.cancel().catch(() => {});
         throw new DomainError('Request too large', 413);
       }
       chunks.push(part.value);
     }
   } finally {
+    if (timer) clearTimeout(timer);
     reader.releaseLock();
   }
   const result = new Uint8Array(total);

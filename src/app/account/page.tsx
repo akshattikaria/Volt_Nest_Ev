@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { redirect } from 'next/navigation';
 import { AccountSettings } from '@/components/account';
 import { getSnapshot } from '@/lib/server/repository';

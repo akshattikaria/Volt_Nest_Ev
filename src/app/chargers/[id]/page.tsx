@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Car, Check, Clock, MapPin, ShieldCheck, Zap } from 'lucide-react';

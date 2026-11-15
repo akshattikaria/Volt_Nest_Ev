@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { ArrowRight, CheckCircle2, Leaf } from 'lucide-react';
 import { waitlistSchema } from '@/lib/domain';
 import { Button } from './ui/button';

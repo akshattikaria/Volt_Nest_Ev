@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import Image from 'next/image';
 import {
   ArrowRight,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { Snapshot } from '@/lib/domain';
 import { dateLabel } from '@/lib/domain';
+import { reviewApplicationSchema } from '@/lib/prelaunch';
 import type {
   AdminQueueName,
   AdminQueuePage,
@@ -780,11 +781,21 @@ function ApplicationReview({
   const [reason, setReason] = useState('');
   const mutation = useMutation();
   const details = application.details;
+  const reviewIdentity = {
+    id: application.id,
+    expectedRevision: application.revision,
+    expectedSubmissionVersion: application.submissionVersion,
+  };
+  const canReview = reviewApplicationSchema.safeParse({
+    ...reviewIdentity,
+    status: 'approved',
+    reason: reason.trim(),
+  }).success;
   async function review(status: 'approved' | 'rejected' | 'changes_requested') {
-    if (reason.trim().length < 10) return;
+    if (!canReview) return;
     const result = await mutation.run(
       'review_application',
-      { id: application.id, status, reason: reason.trim() },
+      { ...reviewIdentity, status, reason: reason.trim() },
       'Review recorded',
     );
     if (result !== undefined) await onReviewed();
@@ -863,21 +874,18 @@ function ApplicationReview({
             />
           </label>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button
-              disabled={mutation.busy || reason.trim().length < 10}
-              onClick={() => void review('approved')}
-            >
+            <Button disabled={mutation.busy || !canReview} onClick={() => void review('approved')}>
               Approve application
             </Button>
             <Button
-              disabled={mutation.busy || reason.trim().length < 10}
+              disabled={mutation.busy || !canReview}
               variant="outline"
               onClick={() => void review('changes_requested')}
             >
               Request changes
             </Button>
             <Button
-              disabled={mutation.busy || reason.trim().length < 10}
+              disabled={mutation.busy || !canReview}
               variant="danger"
               onClick={() => void review('rejected')}
             >

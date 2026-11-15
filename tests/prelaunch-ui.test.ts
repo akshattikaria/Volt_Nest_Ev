@@ -17,6 +17,7 @@ const application: HostApplication = {
   details: { name: 'A neighbourhood charging space', city: 'Pune' },
   reviewReason: 'Please add a clear photograph of the connector label.',
   revision: 2,
+  submissionVersion: 1,
   createdAt: '2026-10-29T06:00:00Z',
   updatedAt: '2026-10-29T06:00:00Z',
 };

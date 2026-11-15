@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { ArrowRight, Car, Leaf, PlugZap, ShieldCheck } from 'lucide-react';
 import { Button } from './ui/button';
 import { api, Feedback } from './actions';

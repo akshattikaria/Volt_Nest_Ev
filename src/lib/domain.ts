@@ -152,10 +152,12 @@ export function pricing(
   commissionPercent = POLICY.commissionPercent,
 ) {
   if (
-    !Number.isInteger(total) ||
+    !Number.isSafeInteger(total) ||
     total <= 0 ||
+    !Number.isInteger(depositPercent) ||
     depositPercent < 1 ||
     depositPercent > 100 ||
+    !Number.isInteger(commissionPercent) ||
     commissionPercent < 0 ||
     commissionPercent > 100
   )
@@ -181,6 +183,21 @@ export function indiaDate(now = new Date()) {
 }
 export function slotsFor(listing: Listing, date: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+  const calendar = new Date(`${date}T00:00:00Z`);
+  if (!Number.isFinite(+calendar) || calendar.toISOString().slice(0, 10) !== date) return [];
+  // Invalid internal input must not create an unbounded loop or fabricated slots.
+  if (
+    !Number.isInteger(listing.duration) ||
+    listing.duration < 30 ||
+    listing.duration > 240 ||
+    listing.duration % 30 !== 0 ||
+    !Number.isInteger(listing.opens) ||
+    !Number.isInteger(listing.closes) ||
+    listing.opens < 0 ||
+    listing.closes > 24 ||
+    listing.opens >= listing.closes
+  )
+    return [];
   const result: { start: string; end: string }[] = [];
   for (
     let min = listing.opens * 60;
@@ -204,6 +221,13 @@ export const activeStatuses: BookingStatus[] = [
   'confirmed',
   'disputed',
 ];
+/** A dispute about a completed session is history, not a renewed reservation. */
+export function occupiesSlot(booking: Pick<Booking, 'status' | 'sessionStatus'>) {
+  return (
+    activeStatuses.includes(booking.status) &&
+    !(booking.status === 'disputed' && booking.sessionStatus === 'completed')
+  );
+}
 export function overlaps(a: { start: string; end: string }, b: { start: string; end: string }) {
   return Date.parse(a.start) < Date.parse(b.end) && Date.parse(a.end) > Date.parse(b.start);
 }
@@ -216,7 +240,7 @@ export function slotAvailable(
     Date.parse(slot.start) > now &&
     !bookings.some(
       (b) =>
-        activeStatuses.includes(b.status) &&
+        occupiesSlot(b) &&
         (b.status !== 'held' || Date.parse(b.holdUntil) > now) &&
         overlaps(slot, b),
     )
