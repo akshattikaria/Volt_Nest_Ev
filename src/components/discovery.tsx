@@ -171,7 +171,10 @@ export function Discovery({
     if (page > 1) query.set('page', String(page));
     const encoded = query.toString();
     const url = `${window.location.pathname}${encoded ? `?${encoded}` : ''}${window.location.hash}`;
-    window.history.replaceState(null, '', url);
+    // Next.js observes native history writes as router updates. An unchanged
+    // startup URL must not restore this page over an in-flight link navigation.
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (url !== current) window.history.replaceState(null, '', url);
   }, [filterKey, page, requestedPage, ready]);
   const total = serverSearch ? (remote?.key === requestKey ? remote.total : 0) : filtered.length;
   const visibleListings = serverSearch
