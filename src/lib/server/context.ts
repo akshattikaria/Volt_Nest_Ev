@@ -1,9 +1,10 @@
 import { cookies } from 'next/headers';
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServerClient } from '@supabase/ssr';
-import { User } from '../domain';
+import { DomainError, User } from '../domain';
 import { resolveRuntime } from '../config';
 import { assertDemoRoleAllowed, demoAdminAllowed } from './demo-security';
+import { DemoResources, demoSourceKey } from './demo-resources';
 export const appMode = resolveRuntime;
 const sessionGlobal = globalThis as typeof globalThis & { voltnestDevSecret?: string };
 const devSecret = (sessionGlobal.voltnestDevSecret ??= randomBytes(32).toString('hex'));
@@ -66,7 +67,10 @@ export async function context() {
   if (appMode() === 'preview') return { mode: 'preview' as const, workspace: null, user: null };
   if (appMode() === 'demo') {
     const cookie = (await cookies()).get('vn_demo')?.value;
-    const session = cookie ? decodeSession(cookie) : null;
+    const decoded = cookie ? decodeSession(cookie) : null;
+    // A signed cookie is not a storage allocation. Retire expired and pre-registry
+    // sessions without touching any historical/unmanaged database file.
+    const session = decoded && new DemoResources().active(decoded.workspace) ? decoded : null;
     const user: User | null =
       session && session.role !== 'visitor' && (session.role !== 'admin' || demoAdminAllowed())
         ? {
@@ -106,21 +110,23 @@ export async function context() {
       : null,
   };
 }
-export async function setDemoRole(role: DemoSession['role']) {
+export async function setDemoRole(role: DemoSession['role'], request?: Request) {
   assertDemoRoleAllowed(role);
   const c = await context();
-  const session: DemoSession = { workspace: c.workspace ?? randomUUID(), role };
+  if (c.mode !== 'demo') throw new DomainError('Demo accounts are unavailable', 404);
+  const allocation = new DemoResources().allocate(demoSourceKey(request, secret()), c.workspace);
+  const session: DemoSession = { workspace: allocation.id, role };
   (await cookies()).set('vn_demo', encodeSession(session), {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: Math.max(1, Math.floor((allocation.expires - Date.now()) / 1000)),
   });
   return session;
 }
 
-export async function ensureDemoWorkspace() {
+export async function ensureDemoWorkspace(request?: Request) {
   const c = await context();
-  if (c.mode === 'demo' && !c.workspace) await setDemoRole('visitor');
+  if (c.mode === 'demo' && !c.workspace) await setDemoRole('visitor', request);
 }

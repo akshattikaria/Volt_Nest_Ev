@@ -26,6 +26,13 @@ export const moderatePublicationSchema = z.strictObject({
   reason: z.string().trim().min(10).max(1500),
   expectedVersion: publicationVersion,
 });
+export const reviewApplicationSchema = z.strictObject({
+  id: z.uuid(),
+  status: z.enum(['approved', 'rejected', 'changes_requested']),
+  reason: z.string().trim().min(10).max(1500),
+  expectedRevision: publicationVersion,
+  expectedSubmissionVersion: publicationVersion,
+});
 export type ApplicationDetails = Partial<
   Omit<Listing, 'id' | 'hostId' | 'status' | 'createdAt' | 'hostName' | 'photos' | 'schedules'>
 > & {
@@ -41,6 +48,7 @@ export type HostApplication = {
   details: ApplicationDetails;
   reviewReason: string;
   revision: number;
+  submissionVersion: number;
   createdAt: string;
   updatedAt: string;
   submittedAt?: string | null;

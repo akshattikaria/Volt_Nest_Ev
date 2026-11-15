@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { ArrowLeft, Upload } from 'lucide-react';
 import { Listing, listingSchema } from '@/lib/domain';
 import { Button } from './ui/button';

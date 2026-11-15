@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import Image from 'next/image';
 import {
   ArrowDownToLine,

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
+import { SiteLink as Link } from './site-link';
 import { ListingPhoto } from './listing-photo';
 import {
   ArrowRight,
@@ -19,7 +19,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { Listing, User, filterListings, money } from '@/lib/domain';
-import { readDiscoveryQuery, writeDiscoveryQuery } from '@/lib/discovery-query';
+import {
+  maximumListingPrice,
+  readDiscoveryQuery,
+  writeDiscoveryQuery,
+} from '@/lib/discovery-query';
 import { api } from './actions';
 import { Button } from './ui/button';
 const Map = dynamic(() => import('./map'), {
@@ -51,7 +55,7 @@ export function Discovery({
     [connector, setConnector] = useState(''),
     [vehicle, setVehicle] = useState(''),
     [speed, setSpeed] = useState(''),
-    [maxPrice, setMaxPrice] = useState(60000),
+    [maxPrice, setMaxPrice] = useState(maximumListingPrice),
     [available, setAvailable] = useState(false),
     [filters, setFilters] = useState(false),
     [view, setView] = useState(mapOnly ? 'map' : 'split'),
@@ -147,7 +151,9 @@ export function Discovery({
       setMaxPrice(f.maxPrice);
       setAvailable(f.available);
       setView(f.view);
-      setFilters(Boolean(f.connector || f.speed || f.available || f.maxPrice !== 60000));
+      setFilters(
+        Boolean(f.connector || f.speed || f.available || f.maxPrice !== maximumListingPrice),
+      );
       const requestedPage = Number(new URLSearchParams(window.location.search).get('page') || 1);
       setPagination({
         key: writeDiscoveryQuery(f),
@@ -377,13 +383,14 @@ export function Discovery({
               </select>
             </label>
             <label>
-              Maximum slot price: {money(maxPrice)}
+              Maximum slot price: {maxPrice === maximumListingPrice ? 'Any price' : money(maxPrice)}
               <input
                 aria-label="Maximum slot price"
                 type="range"
-                min="5000"
-                max="60000"
-                step="1000"
+                min="100"
+                max={maximumListingPrice}
+                step="100"
+                aria-valuetext={maxPrice === maximumListingPrice ? 'Any price' : money(maxPrice)}
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(Number(e.target.value))}
               />
@@ -499,7 +506,7 @@ export function Discovery({
                     setConnector('');
                     setVehicle('');
                     setSpeed('');
-                    setMaxPrice(60000);
+                    setMaxPrice(maximumListingPrice);
                     setAvailable(false);
                   }}
                 >

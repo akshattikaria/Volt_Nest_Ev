@@ -15,6 +15,7 @@ import {
   adminQueueQuerySchema,
   moderatePublicationSchema,
   profileSchema,
+  reviewApplicationSchema,
   setPublicationSchema,
 } from '@/lib/prelaunch';
 import { siteConfiguration } from '@/lib/config';
@@ -26,8 +27,8 @@ import {
   authCaptchaToken,
 } from '@/lib/server/request-security';
 import { leadServiceClient } from '@/lib/server/privileged';
-import { createHash, randomUUID } from 'node:crypto';
-import { sanitizePhoto } from '@/lib/server/images';
+import { createHash } from 'node:crypto';
+import { uploadPhoto } from '@/lib/server/uploads';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' };
@@ -138,7 +139,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
     if (p === 'demo') {
       if (mode !== 'demo') throw new DomainError('Demo accounts are disabled', 403);
       const { role } = z.object({ role: z.enum(['driver', 'host', 'admin']) }).parse(body);
-      await setDemoRole(role);
+      await setDemoRole(role, req);
       return json({ ok: true });
     }
     if (p === 'logout') {
@@ -186,12 +187,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
           replaceDetails: z.boolean().optional(),
         }).parse(input);
       if (action === 'submit_application') z.object({ id: z.uuid() }).parse(input);
-      if (action === 'review_application')
-        z.object({
-          id: z.uuid(),
-          status: z.enum(['approved', 'rejected', 'changes_requested']),
-          reason: z.string().trim().min(5).max(1500),
-        }).parse(input);
+      if (action === 'review_application') reviewApplicationSchema.parse(input);
       if (action === 'privacy_request')
         z.object({
           kind: z.enum(['deletion', 'export']),
@@ -217,7 +213,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
           // Same response for new/existing email addresses avoids publishing subscriber information.
           return json({ data: { message: 'Your interest has been recorded. Thank you.' } });
         }
-        await ensureDemoWorkspace();
+        await ensureDemoWorkspace(req);
         input.rateKey = createHash('sha256')
           .update(req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'local')
           .digest('hex');
@@ -313,31 +309,7 @@ async function upload(req: NextRequest) {
       url: '/images/courtyard.svg',
       message: 'Demo uses an illustration; real uploads require Supabase Storage.',
     });
-  const bytes = await limitedBody(req, 6 * 1024 * 1024);
-  const form = await new Response(bytes as unknown as BodyInit, {
-    headers: { 'Content-Type': req.headers.get('content-type') || '' },
-  }).formData();
-  const file = form.get('file');
-  if (
-    !(file instanceof File) ||
-    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-    file.size > 5 * 1024 * 1024
-  )
-    throw new DomainError('Use a JPG, PNG or WebP under 5 MB');
-  const image = await sanitizePhoto(Buffer.from(await file.arrayBuffer()));
-  const key = `${c.user.id}/${randomUUID()}.webp`;
-  const { error } = await leadServiceClient()
-    .storage.from('charger-drafts')
-    .upload(key, image, { contentType: 'image/webp', upsert: false });
-  if (error) throw new DomainError('Unable to upload your photo. Please retry.');
-  const { data, error: signError } = await (
-    await supabase()
-  ).storage
-    .from('charger-drafts')
-    .createSignedUrl(key, 600);
-  if (signError || !data)
-    throw new DomainError('Photo saved, but preview is unavailable. Please refresh.');
-  return json({ key, path: key, url: data.signedUrl });
+  return json(await uploadPhoto(req, c.user.id));
 }
 function failure(e: unknown) {
   if (e instanceof ZodError) return json({ error: e.issues.map((i) => i.message).join('. ') }, 400);

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from './site-link';
 import { ArrowRight, Car, PlugZap, ShieldCheck, BadgeIndianRupee, Leaf } from 'lucide-react';
 import { Button } from './ui/button';
 import { appMode } from '@/lib/server/context';

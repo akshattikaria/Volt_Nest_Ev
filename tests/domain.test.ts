@@ -65,6 +65,11 @@ describe('Integer accounting', () => {
   it('rejects invalid price configuration', () => {
     expect(() => pricing(-2)).toThrow();
     expect(() => pricing(100, 101)).toThrow();
+    for (const value of [NaN, Infinity, -Infinity, 1.5]) {
+      expect(() => pricing(100, value)).toThrow('Invalid pricing');
+      expect(() => pricing(100, 30, value)).toThrow('Invalid pricing');
+    }
+    expect(() => pricing(Number.MAX_SAFE_INTEGER + 1)).toThrow('Invalid pricing');
   });
   it('formats Indian rupees', () => expect(money(20000)).toBe('₹200'));
 });
@@ -87,6 +92,22 @@ describe('Slot validation in Asia/Kolkata', () => {
   });
   it('does not create slots from malformed calendar input', () =>
     expect(slotsFor(l, 'wrong')).toEqual([]));
+  it('rejects impossible dates rather than normalizing them into another month', () => {
+    for (const date of ['2030-02-29', '2030-02-31', '2030-04-31', '2030-13-01'])
+      expect(slotsFor(l, date)).toEqual([]);
+    expect(slotsFor(l, '2032-02-29')).toHaveLength(9);
+  });
+  it('rejects malformed internal schedules instead of looping or inventing slots', () => {
+    for (const duration of [0, -30, NaN, Infinity, 31, 270])
+      expect(slotsFor({ ...l, duration }, '2030-01-02')).toEqual([]);
+    for (const schedule of [
+      { opens: -1, closes: 24 },
+      { opens: 6, closes: 25 },
+      { opens: 6.5, closes: 24 },
+      { opens: 7, closes: 7 },
+    ])
+      expect(slotsFor({ ...l, ...schedule }, '2030-01-02')).toEqual([]);
+  });
 });
 describe('Waitlist validation', () => {
   const valid = {

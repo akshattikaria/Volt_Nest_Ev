@@ -1,6 +1,6 @@
 import { Discovery } from '@/components/discovery';
 import { publicMetadata } from '@/lib/site-metadata';
-import { getSnapshot } from '@/lib/server/repository';
+import { getDiscoverySnapshot } from '@/lib/server/repository';
 export function generateMetadata() {
   return publicMetadata(
     'Charger map',
@@ -9,7 +9,7 @@ export function generateMetadata() {
   );
 }
 export default async function MapPage() {
-  const s = await getSnapshot();
+  const s = await getDiscoverySnapshot();
   return (
     <Discovery
       mapOnly
@@ -17,7 +17,7 @@ export default async function MapPage() {
       demo={s.mode === 'demo'}
       user={s.user}
       serverSearch={s.mode === 'supabase'}
-      savedIds={s.prelaunch?.savedIds}
+      savedIds={s.savedIds}
     />
   );
 }

@@ -5,14 +5,15 @@ export async function GET() {
   try {
     const mode = appMode();
     if (mode === 'supabase') {
-      const { error } = await (
+      // The settings table also exists in the original simulator schema. Require
+      // the current additive migrations before routing product traffic here.
+      const { data, error } = await (
         await supabase()
       )
-        .from('marketplace_settings')
-        .select('prelaunch')
-        .limit(1)
-        .single();
-      if (error) throw new Error('Backend unavailable');
+        .rpc('prelaunch_readiness')
+        .abortSignal(AbortSignal.timeout(3000));
+      if (error || data?.schemaVersion !== '202611140003' || data?.ready !== true)
+        throw new Error('Backend unavailable or migrations incomplete');
     }
     return NextResponse.json(
       { status: 'ready', mode, reservationsEnabled: false },

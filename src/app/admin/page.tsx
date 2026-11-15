@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { notFound, redirect } from 'next/navigation';
 import { Admin } from '@/components/dashboard';
 import { getSnapshot } from '@/lib/server/repository';

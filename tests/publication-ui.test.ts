@@ -23,6 +23,7 @@ const application: HostApplication = {
   details: { name: 'Owner-controlled charging space', city: 'Pune' },
   reviewReason: 'Application reviewed for prelaunch publication.',
   revision: 1,
+  submissionVersion: 1,
   createdAt: '2026-11-11T06:00:00Z',
   updatedAt: '2026-11-11T06:00:00Z',
   publication: {

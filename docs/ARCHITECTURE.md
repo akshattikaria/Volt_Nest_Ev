@@ -14,7 +14,7 @@ Normal authenticated operations use the user's verified session with RLS and tar
 
 `prelaunch_dashboard` serves only caller-owned data or MFA-authorized admin queues. `prelaunch_action` validates lifecycle and ownership; administrative reviews require a separately provisioned admin flag and AAL2. Saved chargers and privacy requests are normalized tables with RLS. Legacy snapshots/unsafe generic access are restricted by the additive migration.
 
-A narrow server-only service client handles validated anonymous lead submission and sanitized photo writes. CAPTCHA, bounded body reads, exact-origin checks and durable database rate limits precede those writes. Ordinary profile/application/review operations do not use service privileges.
+A narrow server-only service client handles validated anonymous lead submission and sanitized photo writes. Lead submissions require CAPTCHA and durable source/global rate checks. Authenticated uploads reserve durable account/global object, byte, rate and concurrency budgets before body reading or image processing; bounded lazy cleanup uses exclusive deletion claims and the Storage API. Both boundaries enforce exact origin and body limits. Ordinary profile/application/review operations do not use service privileges.
 
 ## Advertising
 

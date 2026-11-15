@@ -4,7 +4,7 @@ A commission-free, prelaunch peer-to-peer EV charging product for India. VoltNes
 
 ## Release status
 
-**v2 is a coding release, not a live charging launch.** The original fictional demo was deployed at https://voltnest-demo.onrender.com on 19 October 2026. This upgrade is developed on a separate branch so that the existing Render Blueprint cannot automatically apply configuration changes. No Supabase, advertising, mail or payment account is created by running the code.
+**v2 is a prelaunch product, not a live charging launch.** The public service at https://voltnest-demo.onrender.com was verified in credential-free preview mode during the November audit. Render Free can sleep and return temporary wake-up responses. Audit fixes are prepared on a separate review branch; no live deployment is performed as part of those fixes. No Supabase, advertising, mail or payment account is created by running the code.
 
 Three explicit runtimes share the existing Next.js application:
 
@@ -40,6 +40,8 @@ APP_MODE=preview npm start
 ```
 
 A production-built simulator additionally requires a random `SESSION_SECRET`; it always disables public administrator impersonation. SQLite files are not durable production storage.
+
+Demo workspaces have bounded allocation, storage and lifetimes. See [simulator resource limits](docs/DEMO-RESOURCES.md); use a fresh temporary `DEMO_DATA_DIR` for repeated automated browser runs so old test workspaces do not consume the active budget.
 
 ## Product workflows
 
@@ -86,3 +88,5 @@ Notification email templates are prepared but no notification sender is active. 
 Administrative application, privacy and waitlist queues have independent pagination and filters. Reviews retain the applied view, and account history shows the operator's recorded privacy outcome. Search links recover from stale page numbers; confirmation errors appear inside their dialog; keyboard users can skip repeated navigation and dismiss the mobile menu. See [workflow reliability](docs/RELIABILITY.md).
 
 Hosts can pause a published listing; MFA-authorized administrators can independently suspend and reinstate it with a recorded reason. Editing and approval retain those decisions. Versioned actions prevent stale changes, and hidden listings leave public discovery, detail pages, saved-list details and new photo signing. See [listing publication and privacy limits](docs/PUBLICATION.md).
+
+The [November audit](docs/AUDIT-2026-11-14.md) records the original findings. The [fix report](docs/AUDIT-FIXES.md) tracks remediation and executed checks. New Supabase releases require all ten migrations in [DATABASE.md](docs/DATABASE.md); readiness rejects an older schema. Photo uploads are budgeted, reviews require the exact submitted version, and sensitive links load a fresh browser document before showing forms.

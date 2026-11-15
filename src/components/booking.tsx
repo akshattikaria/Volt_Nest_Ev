@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -21,18 +21,25 @@ export function Checkout({ booking: b, listing: l }: { booking: Booking; listing
     router = useRouter();
   const [outcome, setOutcome] = useState('success'),
     [seconds, setSeconds] = useState(0),
+    [bookingSeconds, setBookingSeconds] = useState(0),
     [accepted, setAccepted] = useState(false),
     [lastKey, setLastKey] = useState('');
   useEffect(() => {
-    const refresh = () =>
+    const refresh = () => {
       setSeconds(Math.max(0, Math.floor((Date.parse(b.holdUntil) - Date.now()) / 1000)));
+      setBookingSeconds(Math.max(0, Math.ceil((Date.parse(b.end) - Date.now()) / 1000)));
+    };
     refresh();
     const t = setInterval(refresh, 1000);
     return () => clearInterval(t);
-  }, [b.holdUntil]);
+  }, [b.holdUntil, b.end]);
   const balance = b.paymentStatus === 'deposit_paid';
   const amount = balance ? b.total - b.deposit : b.deposit;
-  const eligible = balance ? b.status === 'confirmed' : b.status === 'held' && seconds > 0;
+  const bookable = l.status === 'approved' && l.available;
+  const eligible =
+    bookable &&
+    bookingSeconds > 0 &&
+    (balance ? b.status === 'confirmed' : b.status === 'held' && seconds > 0);
   async function pay(duplicate = false) {
     const key = duplicate ? lastKey : crypto.randomUUID();
     setLastKey(key);
@@ -117,9 +124,13 @@ export function Checkout({ booking: b, listing: l }: { booking: Booking; listing
           </Button>
           {!eligible && (
             <p role="alert" className="mt-3 text-xs text-amber-800">
-              {b.status === 'held'
-                ? 'Your hold expired. Choose another slot.'
-                : 'This payment stage is no longer available.'}
+              {!bookable
+                ? 'This charger is unavailable. Return to your booking to cancel for a full simulated refund.'
+                : bookingSeconds <= 0
+                  ? 'The reserved time has ended. A new payment cannot be accepted.'
+                  : b.status === 'held'
+                    ? 'Your hold expired. Choose another slot.'
+                    : 'This payment stage is no longer available.'}
             </p>
           )}
           {lastKey && (
@@ -188,7 +199,9 @@ export function CancellationTerms({ booking: b }: { booking: Booking }) {
         ? 'Later cancellations and no-shows retain the deposit; paid balance is refunded.'
         : 'Later cancellations also receive a full refund.'}{' '}
       Host cancellation or rejection receives a full refund. No-show grace period: {b.graceMinutes}{' '}
-      minutes. All refunds are simulated.
+      minutes. All refunds are simulated. A new balance payment must be completed before the
+      reserved slot ends. If the charger is unavailable or no longer approved, cancellation receives
+      a full simulated refund.
     </p>
   );
 }
@@ -217,7 +230,7 @@ export function BookingDetail({
     'Completed',
   ];
   const stage =
-    b.status === 'completed'
+    b.sessionStatus === 'completed'
       ? 5
       : b.sessionStatus === 'charging'
         ? 4
@@ -326,7 +339,7 @@ export function BookingDetail({
                     action="cancel"
                     input={{ bookingId: b.id }}
                     variant="outline"
-                    confirm={`Cancel this booking? Your estimated simulated refund is ${money(refundAmount(b, now))}. The slot will be released.`}
+                    confirm={`Cancel this booking? Your estimated simulated refund is ${money(refundAmount(b, now, l.status !== 'approved' || !l.available))}. The slot will be released.`}
                   >
                     Cancel reservation
                   </ActionButton>
@@ -436,7 +449,7 @@ export function BookingDetail({
                       action="no_show"
                       input={{ bookingId: b.id }}
                       variant="ghost"
-                      confirm="Mark the driver as a no-show? This is allowed only after the 15-minute grace period."
+                      confirm={`Mark the driver as a no-show? This is allowed only after the ${b.graceMinutes}-minute grace period.`}
                     >
                       Mark no-show
                     </ActionButton>

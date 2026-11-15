@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/site-link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ImagePlus, Save, Send, ShieldCheck, Trash2 } from 'lucide-react';

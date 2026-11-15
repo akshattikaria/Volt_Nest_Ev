@@ -30,3 +30,7 @@ run_sql < tests/postgres-v2.test.sql
 run_sql < tests/notifications.test.sql
 run_sql < tests/admin-queues.test.sql
 run_sql < tests/publication.test.sql
+run_sql < tests/audit-validation.test.sql
+run_sql < tests/upload-budgets.test.sql
+run_sql < tests/upload-concurrency.test.sql
+run_sql < tests/readiness.test.sql

@@ -1,6 +1,10 @@
 # Implementation and verification record
 
-Latest verification: 14 November 2026 (India time). The original v2 verification was 7 November. VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
+Latest verification: 15 November 2026 (India time). Audit remediation is documented in [AUDIT-FIXES.md](AUDIT-FIXES.md); the verification tables below retain the preceding publication-release evidence. The original v2 verification was 7 November. VoltNest v2 is a coding-only prelaunch release. No paid services, real charging payments, advertising activation, hosted database migrations or production deployment were performed.
+
+## Audit remediation
+
+All twelve audit findings have implementation changes and targeted regressions. Three additive migrations protect exact review submissions, align schedule validation, reserve upload capacity, and expose schema readiness. The public preview remains unchanged by this fix release. See [audit remediation and final checks](AUDIT-FIXES.md).
 
 ## Implemented
 

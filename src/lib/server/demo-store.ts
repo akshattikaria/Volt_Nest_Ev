@@ -1,7 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   Booking,
   DomainError,
@@ -14,6 +12,7 @@ import {
   User,
   Waitlist,
   listingSchema,
+  occupiesSlot,
   pricing,
   refundAmount,
   slotAvailable,
@@ -22,12 +21,34 @@ import {
 } from '../domain';
 import { demoListings } from '../fixtures';
 import { SimulatedGateway } from './gateway';
+import { DemoResources } from './demo-resources';
 export type Actor = User | null;
 export class DemoStore {
   db: DatabaseSync;
-  constructor(path: string) {
+  private closed = false;
+  constructor(
+    path: string,
+    private readonly resources?: { maxBytes: number; release: () => void },
+  ) {
     this.db = new DatabaseSync(path);
-    this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+    try {
+      this.db.exec('PRAGMA busy_timeout=5000');
+      if (resources) {
+        const pageSize = (this.db.prepare('PRAGMA page_size').get() as { page_size: number })
+          .page_size;
+        const maximumPages = Math.floor(resources.maxBytes / pageSize);
+        const currentPages = (this.db.prepare('PRAGMA page_count').get() as { page_count: number })
+          .page_count;
+        if (maximumPages < 1 || currentPages > maximumPages)
+          throw new DomainError(
+            'Demo storage is at capacity. Choose a new demo session later.',
+            503,
+          );
+        // One runtime lease per file prevents a second writer. DELETE journaling
+        // bounds sidecar space; the registry reserves a complete rollback copy.
+        this.db.exec(`PRAGMA journal_mode=DELETE; PRAGMA max_page_count=${maximumPages}`);
+      } else this.db.exec('PRAGMA journal_mode=WAL');
+      this.db.exec(`
  CREATE TABLE IF NOT EXISTS listings(id TEXT PRIMARY KEY,data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY,data TEXT NOT NULL);
  CREATE INDEX IF NOT EXISTS bookings_listing ON bookings(json_extract(data,'$.listingId'),json_extract(data,'$.status'));
@@ -37,32 +58,53 @@ export class DemoStore {
  CREATE TABLE IF NOT EXISTS refunds(id TEXT PRIMARY KEY,booking_id TEXT NOT NULL,amount INTEGER NOT NULL,created_at TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS waitlist(id TEXT PRIMARY KEY,data TEXT NOT NULL,email TEXT UNIQUE NOT NULL);
  CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,actor_id TEXT NOT NULL,event TEXT NOT NULL,created_at TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,window INTEGER NOT NULL);
- CREATE TRIGGER IF NOT EXISTS no_overlap_insert BEFORE INSERT ON bookings WHEN json_extract(NEW.data,'$.status') IN ('held','pending_approval','confirmed','disputed') BEGIN
- SELECT RAISE(ABORT,'Slot is already reserved') WHERE EXISTS(SELECT 1 FROM bookings b WHERE b.id<>NEW.id AND json_extract(b.data,'$.listingId')=json_extract(NEW.data,'$.listingId') AND json_extract(b.data,'$.status') IN ('held','pending_approval','confirmed','disputed') AND json_extract(b.data,'$.start')<json_extract(NEW.data,'$.end') AND json_extract(b.data,'$.end')>json_extract(NEW.data,'$.start')); END;
- CREATE TRIGGER IF NOT EXISTS no_overlap_update BEFORE UPDATE ON bookings WHEN json_extract(NEW.data,'$.status') IN ('held','pending_approval','confirmed','disputed') BEGIN
- SELECT RAISE(ABORT,'Slot is already reserved') WHERE EXISTS(SELECT 1 FROM bookings b WHERE b.id<>NEW.id AND json_extract(b.data,'$.listingId')=json_extract(NEW.data,'$.listingId') AND json_extract(b.data,'$.status') IN ('held','pending_approval','confirmed','disputed') AND json_extract(b.data,'$.start')<json_extract(NEW.data,'$.end') AND json_extract(b.data,'$.end')>json_extract(NEW.data,'$.start')); END;`);
-    if (!this.rows<Listing>('listings').length) {
-      const q = this.db.prepare('INSERT OR IGNORE INTO listings VALUES (?,?)');
-      this.db.exec('BEGIN IMMEDIATE');
-      try {
-        for (const l of demoListings) q.run(l.id, JSON.stringify(l));
-        this.db.exec('COMMIT');
-      } catch (e) {
-        this.db.exec('ROLLBACK');
-        throw e;
+ CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,window INTEGER NOT NULL);`);
+      // Upgrade existing demo files atomically; never leave a gap in their overlap protection.
+      this.transaction(() => {
+        const version = this.db.prepare('PRAGMA user_version').get() as { user_version: number };
+        if (version.user_version < 1) {
+          const blocking = (row: 'NEW' | 'b') =>
+            `(json_extract(${row}.data,'$.status') IN ('held','pending_approval','confirmed') OR (json_extract(${row}.data,'$.status')='disputed' AND coalesce(json_extract(${row}.data,'$.sessionStatus'),'')<>'completed'))`;
+          this.db.exec(`DROP TRIGGER IF EXISTS no_overlap_insert;
+ DROP TRIGGER IF EXISTS no_overlap_update;
+ CREATE TRIGGER no_overlap_insert BEFORE INSERT ON bookings WHEN ${blocking('NEW')} BEGIN
+ SELECT RAISE(ABORT,'Slot is already reserved') WHERE EXISTS(SELECT 1 FROM bookings b WHERE b.id<>NEW.id AND json_extract(b.data,'$.listingId')=json_extract(NEW.data,'$.listingId') AND ${blocking('b')} AND json_extract(b.data,'$.start')<json_extract(NEW.data,'$.end') AND json_extract(b.data,'$.end')>json_extract(NEW.data,'$.start')); END;
+ CREATE TRIGGER no_overlap_update BEFORE UPDATE ON bookings WHEN ${blocking('NEW')} BEGIN
+ SELECT RAISE(ABORT,'Slot is already reserved') WHERE EXISTS(SELECT 1 FROM bookings b WHERE b.id<>NEW.id AND json_extract(b.data,'$.listingId')=json_extract(NEW.data,'$.listingId') AND ${blocking('b')} AND json_extract(b.data,'$.start')<json_extract(NEW.data,'$.end') AND json_extract(b.data,'$.end')>json_extract(NEW.data,'$.start')); END;
+ PRAGMA user_version=1;`);
+        }
+      });
+      if (!this.rows<Listing>('listings').length) {
+        const q = this.db.prepare('INSERT OR IGNORE INTO listings VALUES (?,?)');
+        this.db.exec('BEGIN IMMEDIATE');
+        try {
+          for (const l of demoListings) q.run(l.id, JSON.stringify(l));
+          this.db.exec('COMMIT');
+        } catch (e) {
+          this.db.exec('ROLLBACK');
+          throw e;
+        }
       }
+    } catch (error) {
+      this.db.close();
+      throw error;
     }
   }
   close() {
-    this.db.close();
+    if (this.closed) return;
+    try {
+      this.db.close();
+    } finally {
+      this.closed = true;
+      this.resources?.release();
+    }
   }
   rows<T>(table: 'listings' | 'bookings' | 'payments' | 'ledger' | 'history' | 'waitlist'): T[] {
     return (this.db.prepare(`SELECT data FROM ${table}`).all() as { data: string }[]).map(
       (x) => JSON.parse(x.data) as T,
     );
   }
-  put(table: 'listings' | 'bookings' | 'ledger' | 'history', item: { id: string }) {
+  put<T extends { id: string }>(table: 'listings' | 'bookings' | 'ledger' | 'history', item: T) {
     this.db
       .prepare(
         `INSERT INTO ${table}(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data`,
@@ -87,6 +129,31 @@ export class DemoStore {
       amount,
       createdAt: new Date(now).toISOString(),
     } as Ledger);
+  }
+  private refund(b: Booking, amount: number, actor: Actor, now: number) {
+    if (amount <= 0) return;
+    this.ledger(b, 'refund', -amount, now);
+    this.db
+      .prepare('INSERT INTO refunds VALUES (?,?,?,?)')
+      .run(randomUUID(), b.id, amount, new Date(now).toISOString());
+    if (amount === (b.paymentStatus === 'paid' ? b.total : b.deposit)) b.paymentStatus = 'refunded';
+    this.history(b, actor, `Simulated refund: ${amount} paise`, now);
+  }
+  /** In-progress checkouts and manual requests cannot survive loss of eligibility. */
+  private releaseUnconfirmed(l: Listing, actor: Actor, now: number) {
+    if (l.status === 'approved' && l.available) return;
+    for (const b of this.rows<Booking>('bookings')) {
+      if (b.listingId !== l.id || !['held', 'pending_approval'].includes(b.status)) continue;
+      this.refund(b, refundAmount(b, now, true), actor, now);
+      b.status = 'cancelled';
+      this.put('bookings', b);
+      this.history(
+        b,
+        actor,
+        'Charger became unavailable; request cancelled with a full simulated refund',
+        now,
+      );
+    }
   }
   expire(now: number) {
     for (const b of this.rows<Booking>('bookings'))
@@ -147,11 +214,7 @@ export class DemoStore {
     return this.transaction(() => {
       this.expire(now);
       return this.rows<Booking>('bookings')
-        .filter(
-          (b) =>
-            b.listingId === listingId &&
-            ['held', 'pending_approval', 'confirmed', 'disputed'].includes(b.status),
-        )
+        .filter((b) => b.listingId === listingId && occupiesSlot(b))
         .map((b) => ({ start: b.start, end: b.end, status: b.status, holdUntil: b.holdUntil }));
     });
   }
@@ -228,6 +291,7 @@ export class DemoStore {
           l.lng = Math.round(v.lng * 100) / 100;
         }
         this.put('listings', l);
+        this.releaseUnconfirmed(l, actor, now);
         return l;
       }
       if (action === 'moderate') {
@@ -237,6 +301,7 @@ export class DemoStore {
           throw new DomainError('Invalid moderation status');
         l.status = input.status as Listing['status'];
         this.put('listings', l);
+        this.releaseUnconfirmed(l, actor, now);
         this.db
           .prepare('INSERT INTO audit VALUES (?,?,?,?)')
           .run(randomUUID(), actor!.id, `${l.id}: ${l.status}`, new Date(now).toISOString());
@@ -247,6 +312,7 @@ export class DemoStore {
         host(l);
         l.available = !l.available;
         this.put('listings', l);
+        this.releaseUnconfirmed(l, actor, now);
         return l;
       }
       if (action === 'hold') {
@@ -315,6 +381,16 @@ export class DemoStore {
           throw new DomainError('The checkout expired or the deposit was already paid');
         if (kind === 'balance' && (b.status !== 'confirmed' || b.paymentStatus !== 'deposit_paid'))
           throw new DomainError('The booking must be confirmed with a paid deposit');
+        if (l.status !== 'approved' || !l.available)
+          throw new DomainError(
+            'This charger is no longer bookable. Cancel for a full simulated refund.',
+            409,
+          );
+        if (now >= Date.parse(b.end))
+          throw new DomainError(
+            'The reserved time has ended. A new payment cannot be accepted.',
+            409,
+          );
         const amount = kind === 'deposit' ? b.deposit : b.total - b.deposit;
         const gateway = new SimulatedGateway();
         const expected = { bookingId: b.id, amount, idempotencyKey: idem };
@@ -344,17 +420,7 @@ export class DemoStore {
         this.history(b, actor, `Simulated ${kind} payment ${p.status}`, now);
         return { booking: b, payment: p, duplicate: false };
       }
-      const refund = (amount: number) => {
-        if (amount > 0) {
-          this.ledger(b, 'refund', -amount, now);
-          this.db
-            .prepare('INSERT INTO refunds VALUES (?,?,?,?)')
-            .run(randomUUID(), b.id, amount, new Date(now).toISOString());
-          if (amount === (b.paymentStatus === 'paid' ? b.total : b.deposit))
-            b.paymentStatus = 'refunded';
-          this.history(b, actor, `Simulated refund: ${amount} paise`, now);
-        }
-      };
+      const refund = (amount: number) => this.refund(b, amount, actor, now);
       if (action === 'cancel' || action === 'host_failure' || action === 'reject') {
         if (action === 'cancel') own();
         else host(l);
@@ -365,12 +431,24 @@ export class DemoStore {
           throw new DomainError('This reservation cannot be cancelled now');
         if (action === 'reject' && b.status !== 'pending_approval')
           throw new DomainError('Only pending requests can be rejected');
-        refund(refundAmount(b, now, action !== 'cancel'));
+        refund(
+          refundAmount(b, now, action !== 'cancel' || l.status !== 'approved' || !l.available),
+        );
         b.status = action === 'reject' ? 'rejected' : 'cancelled';
       } else if (action === 'accept') {
         host(l);
         if (b.status !== 'pending_approval' || !['deposit_paid', 'paid'].includes(b.paymentStatus))
           throw new DomainError('No pending request to accept');
+        if (l.status !== 'approved' || !l.available)
+          throw new DomainError(
+            'This charger is no longer bookable. Reject the request for a full simulated refund.',
+            409,
+          );
+        if (now >= Date.parse(b.end))
+          throw new DomainError(
+            'The reserved time has ended. Reject the request for a full simulated refund.',
+            409,
+          );
         b.status = 'confirmed';
       } else if (action === 'check_in') {
         host(l);
@@ -409,7 +487,9 @@ export class DemoStore {
           b.sessionStatus !== 'not_started' ||
           now < Date.parse(b.start) + b.graceMinutes * 60000
         )
-          throw new DomainError('No-show is available after the 15-minute grace period');
+          throw new DomainError(
+            `No-show is available after the ${b.graceMinutes}-minute grace period`,
+          );
         refund(refundAmount(b, now));
         b.status = 'no_show';
       } else if (action === 'dispute') {
@@ -425,8 +505,11 @@ export class DemoStore {
   }
 }
 export function openDemoStore(workspace: string) {
-  if (!/^[0-9a-f-]{36}$/.test(workspace)) throw new DomainError('Invalid demo workspace');
-  const root = process.env.DEMO_DATA_DIR ?? join(process.cwd(), '.data');
-  mkdirSync(root, { recursive: true });
-  return new DemoStore(join(root, `${workspace}.sqlite`));
+  const lease = new DemoResources().acquire(workspace);
+  try {
+    return new DemoStore(lease.path, lease);
+  } catch (error) {
+    lease.release();
+    throw error;
+  }
 }

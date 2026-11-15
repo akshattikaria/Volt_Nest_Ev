@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { SiteLink as Link } from './site-link';
 import { ArrowRight, BookOpen, Clock3 } from 'lucide-react';
 import { guides } from '@/lib/guides';
 export function GuideCards({ compact = false }: { compact?: boolean }) {
