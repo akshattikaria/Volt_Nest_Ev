@@ -1,5 +1,7 @@
 # Optional Google AdSense integration
 
+> Portfolio context. The public simulator runs with advertising disabled. This guide documents the retained optional consent and advertising adapter for the separately configured Supabase runtime. The current project scope and setup live in the [README](../README.md).
+
 Default: `ADS_ENABLED=false`, `ADS_CMP_ENABLED=false`. Preview and demo never load an advertising provider. The product must remain useful with zero ad revenue.
 
 ## Prepared implementation

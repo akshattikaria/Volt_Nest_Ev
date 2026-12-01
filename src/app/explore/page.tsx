@@ -4,7 +4,7 @@ import { publicMetadata } from '@/lib/site-metadata';
 export function generateMetadata() {
   return publicMetadata(
     'Explore charging spaces',
-    'Browse host-declared charging information by city, connector and vehicle compatibility. Reservations remain closed in prelaunch.',
+    'Browse host-declared charging information by city, connector and vehicle compatibility. Real reservations are disabled in this portfolio project.',
     '/explore',
   );
 }

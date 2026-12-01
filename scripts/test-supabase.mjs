@@ -20,6 +20,39 @@ const docker = ['--host=unix:///var/run/docker.sock'];
 const cli = ['--yes', 'supabase@3.0.0'];
 const command = (bin, args, options = {}) =>
   spawnSync(bin, args, { cwd: root, env: childEnv, encoding: 'utf8', ...options });
+// Some managed Docker clients inject proxy variables into every container.
+// BusyBox wget ignores no_proxy. Its loopback-only health probes need -Y off,
+// while the services retain their normal outbound proxy and TLS configuration.
+async function configureLocalHealthChecks() {
+  if (process.env.VOLTNEST_LOCAL_HEALTH_CHECKS !== '1') return;
+  const resolved = command('sh', ['-c', 'command -v docker']);
+  const executable = resolved.stdout?.trim();
+  if (resolved.status !== 0 || !executable?.startsWith('/'))
+    throw new Error('Could not locate the Docker client for local health checks.');
+  const bin = resolve(cache, 'bin');
+  await mkdir(bin, { recursive: true });
+  await writeFile(
+    resolve(bin, 'docker'),
+    `#!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
+const args = process.argv.slice(2);
+for (let index = 0; index < args.length; index++) {
+  const value = args[index];
+  if (value === '--health-cmd' && /^wget .*http:\\/\\/127\\.0\\.0\\.1:\\d+\\//.test(args[index + 1] ?? '')) {
+    args[index + 1] = args[index + 1].replace('wget ', 'wget -Y off ');
+  }
+  if (value.startsWith('--health-cmd=') && /^--health-cmd=wget .*http:\\/\\/127\\.0\\.0\\.1:\\d+\\//.test(value)) {
+    args[index] = value.replace('wget ', 'wget -Y off ');
+  }
+}
+const result = spawnSync(${JSON.stringify(executable)}, args, { stdio: 'inherit' });
+if (result.error) console.error(result.error.message);
+process.exit(result.status ?? 1);
+`,
+    { mode: 0o700 },
+  );
+  childEnv.PATH = `${bin}:${childEnv.PATH}`;
+}
 const run = async (bin, args, log) => {
   const proc = spawn(bin, args, { cwd: root, env: childEnv, stdio: ['ignore', 'pipe', 'pipe'] });
   let text = '';
@@ -50,6 +83,7 @@ const run = async (bin, args, log) => {
 const smokeOnly = process.argv.includes('--stack-only');
 let started = false;
 try {
+  await configureLocalHealthChecks();
   const healthy = command('docker', [...docker, 'info', '--format', '{{.ServerVersion}}']);
   if (healthy.status !== 0)
     throw new Error('A working local Docker daemon is required. No hosted fallback is used.');

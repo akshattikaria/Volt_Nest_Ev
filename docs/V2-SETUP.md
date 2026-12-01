@@ -1,10 +1,12 @@
 # v2 setup and future launch gates
 
+> Portfolio context. The primary demo runs in `APP_MODE=demo`. This guide retains the optional Supabase account/application configuration and the original operating requirements. Its launch terminology describes that separate backend. Start with the [portfolio README](../README.md) for the current workflow.
+
 This is a coding release. No external service account, real-world operating policy or production launch is required now.
 
 ## Credentials-free preview
 
-Copy `.env.example` to `.env.local` and keep `APP_MODE=preview`. `npm run dev` opens the real prelaunch design and original guides. Closed forms are intentional: the preview never pretends that a real signup was saved. For interactive financial journeys use `APP_MODE=demo`; every transaction remains fictional.
+Copy `.env.example` to `.env.local` and explicitly select `APP_MODE=preview` for this read-only configuration. `npm run dev` opens the real prelaunch design and original guides. Closed forms are intentional: the preview never pretends that a real signup was saved. For interactive financial journeys use `APP_MODE=demo`; every transaction remains fictional.
 
 ## Supabase prelaunch, when ready
 

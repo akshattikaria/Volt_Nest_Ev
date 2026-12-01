@@ -127,7 +127,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
       p = (await params).path.join('/');
     const mode = appMode();
     if (mode === 'preview')
-      throw new DomainError('Sign-ups open soon. Please check back later.', 503);
+      throw new DomainError('Sign-ups are disabled in this configuration.', 503);
     if (p === 'upload') return await upload(req);
     const bytes = await limitedBody(req, 48 * 1024);
     let body: unknown;
@@ -197,7 +197,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pat
         const validated = waitlistSchema.parse(input);
         if (mode === 'supabase') {
           if (!siteConfiguration().contactEmail)
-            throw new DomainError('Sign-ups open soon. Please check back later.', 503);
+            throw new DomainError('Sign-ups are disabled in this configuration.', 503);
           await verifyCaptcha(input.captchaToken, req);
           const { data: submission, error } = await leadServiceClient().rpc(
             'server_submit_waitlist',
@@ -277,7 +277,7 @@ async function authentication(path: string, body: unknown, origin: string) {
     .parse(body);
   const captchaToken = authCaptchaToken(v.captchaToken);
   if (v.register && process.env.NODE_ENV === 'production' && !siteConfiguration().contactEmail)
-    throw new DomainError('Accounts open soon. Please check back later.', 503);
+    throw new DomainError('Accounts are disabled in this configuration.', 503);
   const result = v.register
     ? await client.auth.signUp({
         email: v.email,

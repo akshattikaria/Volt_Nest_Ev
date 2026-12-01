@@ -161,15 +161,15 @@ export function HostApplicationForm({
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-stone-500">
             Save your progress, add your charger details, and submit when you’re ready. Reservations
-            are not open during prelaunch.
+            are disabled in this portfolio project.
           </p>
         </div>
         <span className="badge capitalize">{statusLabel(application?.status ?? 'draft')}</span>
       </div>
       {mode === 'preview' && (
         <div className="panel mb-6 p-5 text-sm text-stone-600">
-          Host applications will open when account registration becomes available. You can explore
-          the requirements below.
+          Host applications are disabled in this read-only preview. You can explore the requirements
+          below.
         </div>
       )}
       {application?.status === 'submitted' && (
@@ -355,8 +355,7 @@ export function HostApplicationForm({
             <h2 className="text-lg font-semibold">3. Indicative pricing and weekly hours</h2>
             <p className="mb-5 mt-2 text-xs leading-6 text-stone-500">
               Set a fixed price for reserved charging time. This is not a guarantee of energy
-              delivered. When reservations launch, drivers will pay you directly; VoltNest takes no
-              booking commission.
+              delivered. The prototype models direct host pricing with zero booking commission.
             </p>
             <div className="mb-5 grid gap-5 sm:grid-cols-2">
               <Field

@@ -2,7 +2,7 @@ import { publicMetadata } from '@/lib/site-metadata';
 export function generateMetadata() {
   return publicMetadata(
     'Contact',
-    'Contact information and prelaunch support for VoltNest.',
+    'Project information and contact details for the VoltNest portfolio demonstration.',
     '/contact',
   );
 }

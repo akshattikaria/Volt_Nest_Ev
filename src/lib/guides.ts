@@ -45,11 +45,11 @@ export const guides = [
       ],
       [
         'Confirm before depending on a facility',
-        'A host-declared listing or an approved application does not establish that the equipment is working at that moment. Check the host’s current instructions and keep enough range to reach an alternative. VoltNest is in prelaunch and must not be used to plan a real reservable stop today.',
+        'A host-declared listing or an approved application does not establish that the equipment is working at that moment. Check the host’s current instructions and keep enough range to reach an alternative. VoltNest is a portfolio demonstration with real reservations disabled.',
       ],
       [
         'Know how payment will work',
-        'VoltNest’s planned model has no booking commission. Charging fees will be paid directly to the host. The host’s charge, access conditions and any cancellation terms should be clear before a real reservation. No actual charging payments or reservations are available in the prelaunch product.',
+        'VoltNest models zero booking commission and direct host pricing. The host’s charge, access conditions and any cancellation terms should be clear before a real reservation. The portfolio demonstration uses simulated charging payments and reservations.',
       ],
     ],
     source:
@@ -76,11 +76,11 @@ export const guides = [
       ],
       [
         'Set realistic availability',
-        'Only offer hours you can support, and allow enough time for access and departure. Review indicative fixed-slot prices and explain what they cover. During prelaunch, this information is for preparing the network; it does not create real bookable slots.',
+        'Only offer hours you can support, and allow enough time for access and departure. Review indicative fixed-slot prices and explain what they cover. In this portfolio project, schedules demonstrate the availability workflow using fictional bookable slots.',
       ],
       [
         'Prepare for review and feedback',
-        'Save a draft, upload the relevant photos, and submit when the application is ready. A reviewer may request changes. You can revise the application before submitting it again. Do not treat approval as a promise of customers, earnings or a launch date.',
+        'Save a draft, upload the relevant photos, and submit when the application is ready. A reviewer may request changes. You can revise the application before submitting it again. Approval records the application review outcome within the prototype.',
       ],
     ],
     source:
@@ -100,11 +100,11 @@ export const guides = [
       ],
       [
         'Check what is included',
-        'Ask whether parking and access charges are included in the displayed host price. Do not assume an indicative prelaunch price is a binding live offer. The real product will need clear host terms before reservations are enabled.',
+        'Ask whether parking and access charges are included in the displayed host price. Displayed prototype prices support demonstration workflows. A real charging service would also need explicit host access and cancellation terms.',
       ],
       [
         'Understand VoltNest’s role',
-        'VoltNest plans to earn from clearly labelled advertising instead of taking a commission from charging bookings. Drivers will pay hosts directly. VoltNest does not collect a deposit, settle funds to hosts or verify an external payment in the prelaunch product.',
+        'VoltNest models zero booking commission. Its fictional booking simulator splits payments into a deposit and balance and records refunds and receipts. These events demonstrate the transaction lifecycle using simulated funds.',
       ],
       [
         'Keep demonstrations separate',

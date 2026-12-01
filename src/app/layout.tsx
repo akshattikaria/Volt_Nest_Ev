@@ -11,10 +11,10 @@ export function generateMetadata(): Metadata {
   const demo = resolveRuntime() === 'demo',
     index = canIndexPublicSite();
   return {
-    title: { default: 'VoltNest · Good energy. Shared.', template: '%s · VoltNest' },
+    title: { default: 'VoltNest · EV charging marketplace demo', template: '%s · VoltNest' },
     description: demo
-      ? 'Explore fictional EV chargers and simulated booking journeys in the VoltNest development demo.'
-      : 'A commission-free peer-to-peer EV charging marketplace being prepared for India. Discover charging guides and help build the host network.',
+      ? 'Explore an EV charging marketplace portfolio project with fictional chargers, driver and host workflows, and simulated payments.'
+      : 'An EV charging marketplace portfolio project with charging guides, account workflows and host application review.',
     ...(publicSiteConfig.canonicalOrigin
       ? { metadataBase: new URL(publicSiteConfig.canonicalOrigin) }
       : {}),
@@ -24,8 +24,8 @@ export function generateMetadata(): Metadata {
       siteName: 'VoltNest',
       locale: 'en_IN',
       type: 'website',
-      title: 'VoltNest · Good energy. Shared.',
-      description: 'A commission-free charging network, built around independent hosts.',
+      title: 'VoltNest · EV charging marketplace demo',
+      description: 'Explore a full-stack EV charging marketplace portfolio project.',
     },
   };
 }

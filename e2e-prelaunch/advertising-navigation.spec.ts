@@ -19,6 +19,8 @@ test('waitlist navigation discards document-scoped provider code after public cl
   await page.locator('footer a[href="/waitlist"]').click();
   await freshDocument;
   await expect(page).toHaveURL(/\/waitlist$/);
-  await expect(page.getByRole('heading', { name: 'The waitlist opens soon.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Interest form unavailable in this preview.' }),
+  ).toBeVisible();
   expect(await page.evaluate(() => Reflect.has(window, 'voltnestAuditProvider'))).toBe(false);
 });

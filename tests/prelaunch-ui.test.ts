@@ -57,7 +57,7 @@ function snapshot(): Snapshot {
 describe('production workspace boundaries', () => {
   it('shows durable driver preferences without demo personas or financial simulation', () => {
     const html = renderToStaticMarkup(createElement(Dashboard, { snapshot: snapshot() }));
-    expect(html).toContain('Your launch preferences');
+    expect(html).toContain('Your charging preferences');
     expect(html).toContain('Pune');
     expect(html).toContain('Saved for later');
     expect(html).toContain('paid directly to hosts');

@@ -78,7 +78,7 @@ export function requestOrigin(request: Request) {
 export function sourceHash(request: Request) {
   const secret = process.env.RATE_LIMIT_SECRET;
   if (!secret || secret.length < 32)
-    throw new DomainError('Sign-ups open soon. Please check back later.', 503);
+    throw new DomainError('Submissions are disabled in this configuration.', 503);
   // The deployment must provide a trusted, overwritten proxy header. Never retain the raw IP.
   const source = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown';
   return createHmac('sha256', secret).update(source).digest('hex');
@@ -119,7 +119,7 @@ export function authCaptchaToken(token: unknown): string | undefined {
   )
     return undefined;
   if (process.env.AUTH_CAPTCHA_ENABLED !== 'true')
-    throw new DomainError('Accounts open soon. Please check back later.', 503);
+    throw new DomainError('Accounts are disabled in this configuration.', 503);
   if (typeof token !== 'string' || token.length < 10 || token.length > 2048)
     throw new DomainError('Complete the security check before continuing', 400);
   return token;

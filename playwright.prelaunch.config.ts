@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync } from 'node:fs';
 export default defineConfig({
   testDir: './e2e-prelaunch',
   fullyParallel: false,
@@ -10,7 +11,12 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:3002',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    launchOptions: { args: ['--no-sandbox'] },
+    launchOptions: {
+      executablePath:
+        process.env.PLAYWRIGHT_CHROMIUM_PATH ||
+        (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+      args: ['--no-sandbox'],
+    },
   },
   projects: [
     { name: 'prelaunch-desktop', use: { ...devices['Desktop Chrome'] } },

@@ -107,7 +107,7 @@ describe('account request boundaries', () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('ALLOW_LOCAL_AUTH_WITHOUT_CAPTCHA', 'true');
     vi.stubEnv('AUTH_CAPTCHA_ENABLED', 'false');
-    expect(() => authCaptchaToken('a-valid-looking-token')).toThrow('Accounts open soon');
+    expect(() => authCaptchaToken('a-valid-looking-token')).toThrow('Accounts are disabled');
   });
   it('lets Supabase redeem auth CAPTCHA exactly once instead of consuming it server-side', () => {
     vi.stubEnv('NODE_ENV', 'production');

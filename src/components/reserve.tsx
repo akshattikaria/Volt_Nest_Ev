@@ -19,20 +19,20 @@ import { Feedback, useMutation } from './actions';
 export function Reserve(props: { listing: Listing; user: User | null; mode: string }) {
   if (props.mode !== 'demo')
     return (
-      <section className="panel p-6 lg:sticky lg:top-6" aria-label="Prelaunch reservations">
-        <span className="eyebrow">Preparing for launch</span>
-        <h2 className="my-4 text-2xl font-semibold">A future place to plug in.</h2>
+      <section className="panel p-6 lg:sticky lg:top-6" aria-label="Reservation availability">
+        <span className="eyebrow">Marketplace prototype</span>
+        <h2 className="my-4 text-2xl font-semibold">Reservations disabled in this mode.</h2>
         <p className="text-sm leading-7 muted">
           This host-declared charging space is not accepting reservations yet. Availability and
           charging equipment have not been physically verified by VoltNest.
         </p>
         <div className="my-5 rounded-xl bg-teal-50 p-4 text-sm leading-6 text-teal-900">
-          Zero VoltNest booking commission. When reservations launch, charging fees will be paid
-          directly to the host. We collect no charging payments or deposits.
+          The portfolio demo shows a zero-commission pricing model with simulated payments. Real
+          charging reservations and payments are disabled.
         </div>
         <Button asChild className="w-full">
-          <Link href="/waitlist">
-            Get launch updates <ArrowRight size={16} />
+          <Link href="/how-it-works">
+            Explore the walkthrough <ArrowRight size={16} />
           </Link>
         </Button>
       </section>
@@ -171,11 +171,11 @@ function DemoReserve({
       </div>
       {mode === 'supabase' ? (
         <div className="rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-900">
-          Prelaunch: reservations are closed.{' '}
+          Reservations are disabled in this mode.{' '}
           <Link className="underline" href="/waitlist">
             Join the waitlist
           </Link>{' '}
-          for launch updates.
+          to explore the interest-form workflow.
         </div>
       ) : user ? (
         <Button

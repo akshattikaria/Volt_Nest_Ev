@@ -132,6 +132,28 @@ function totp(secret: string) {
     offset = digest[digest.length - 1] & 15;
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(6, '0');
 }
+test('password recovery survives a remotely revoked browser session', async ({ browser }) => {
+  const { context, page, email, id } = await register(browser, 'Recovery session regression');
+  try {
+    await page.goto(origin + '/forgot-password');
+    await page.getByLabel('Email', { exact: true }).fill(email);
+    await page.getByRole('button', { name: 'Send recovery link', exact: true }).click();
+    await expect(page.getByText(/If that address is eligible/)).toBeVisible();
+    const recoveryLink = await mailLink(context, email, 'recovery');
+
+    // Another device or an operator can revoke a session while its recovery
+    // email is in flight. Keep the stale browser cookie and the new verifier.
+    const revoked = localSql(`delete from auth.sessions where user_id='${id}' returning user_id;`);
+    expect(revoked).toContain(id);
+    await page.goto(recoveryLink);
+    await expect(page).toHaveURL(/\/account\/reset-password$/);
+    const snapshot = await (await context.request.get(origin + '/api/snapshot')).json();
+    expect(snapshot.user.email).toBe(email);
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe.serial('real local Supabase account and host workflows', () => {
   test.beforeAll(async ({ browser }) => {
     const h = await register(browser, 'Integration host'),

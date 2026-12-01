@@ -1,8 +1,8 @@
 import { publicMetadata } from '@/lib/site-metadata';
 export function generateMetadata() {
   return publicMetadata(
-    'Prelaunch terms',
-    'Read the current prelaunch terms and independent host responsibilities.',
+    'Demo terms',
+    'Read the terms for exploring the VoltNest portfolio demonstration.',
     '/terms',
   );
 }

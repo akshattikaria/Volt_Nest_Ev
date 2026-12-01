@@ -124,7 +124,7 @@ export async function getSnapshot(query: DashboardQuery = {}): Promise<Snapshot>
 export async function mutate(action: string, input: Record<string, unknown>) {
   const c = await context();
   if (c.mode === 'preview')
-    throw new DomainError('Sign-ups open soon. Please check back later.', 503);
+    throw new DomainError('Submissions are disabled in this configuration.', 503);
   if (c.mode === 'demo') {
     assertDemoActionAllowed(action);
     const workspace = c.workspace ?? '00000000-0000-4000-a000-000000000000';
@@ -138,7 +138,10 @@ export async function mutate(action: string, input: Record<string, unknown>) {
     }
   }
   if (!prelaunchActions.has(action))
-    throw new DomainError('Reservations and charging payments are not open during prelaunch.', 409);
+    throw new DomainError(
+      'Real reservations and charging payments are disabled in this mode.',
+      409,
+    );
   if (!c.user) throw new DomainError('Sign in to continue', 401);
   const client = await supabase();
   const rpc =

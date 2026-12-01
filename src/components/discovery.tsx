@@ -218,7 +218,7 @@ export function Discovery({
           <div className="relative grid items-end gap-6 lg:grid-cols-[1fr_350px]">
             <div>
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#cddbc3] bg-[#f6f9ef] px-3 py-1.5 text-[10px] font-semibold tracking-[.06em] text-teal-800">
-                <Leaf size={12} /> LESS RANGE ANXIETY. MORE POSSIBILITY.
+                <Leaf size={12} /> EV CHARGING MARKETPLACE DEMO
               </div>
               <h1 className="text-[37px] font-semibold leading-[1.13] tracking-[-1.8px] md:text-[48px]">
                 Your next charge.
@@ -228,12 +228,29 @@ export function Discovery({
                 </span>
               </h1>
               <p className="mt-4 max-w-lg text-[13px] leading-6 text-[#64715e]">
-                Discover charging spaces shared by people and places around you.
+                Explore VoltNest, a full-stack EV charging marketplace portfolio project.
                 <br className="hidden md:block" />{' '}
                 {demo
-                  ? 'A little more convenient. A lot more connected.'
-                  : 'Prelaunch today. Commission-free connections for the road ahead.'}
+                  ? 'Try fictional bookings, simulated payments and the driver-to-host journey.'
+                  : serverSearch
+                    ? 'Explore account, saved-charger and host application workflows.'
+                    : 'Browse the product design and charging guides in this read-only preview.'}
               </p>
+              <Link
+                href={demo ? '/login?next=/chargers/nest-bandra' : '/how-it-works'}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-900 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800"
+              >
+                {demo ? 'Start the driver demo' : 'Explore the project'}
+                <ArrowUpRight size={16} />
+              </Link>
+              {demo && (
+                <Link
+                  href="/how-it-works"
+                  className="ml-4 inline-block text-sm text-teal-800 underline underline-offset-4"
+                >
+                  Driver-to-host walkthrough
+                </Link>
+              )}
             </div>
             <div className="hidden pb-1 lg:block">
               <div className="flex -space-x-2">
@@ -247,13 +264,13 @@ export function Discovery({
                 ))}
                 <span className="!ml-3 flex items-center gap-1 text-teal-800">
                   <Users size={15} />
-                  <span className="text-xs font-semibold">Built around community</span>
+                  <span className="text-xs font-semibold">Driver & host workflows</span>
                 </span>
               </div>
               <p className="mt-3 text-xs leading-5 text-[#6e7966]">
-                Your neighbourhood. Your next stop.
+                Choose a role. Reserve a slot.
                 <br />
-                One shared network of good energy.
+                Follow a simulated session through to its receipt.
               </p>
             </div>
           </div>
@@ -418,7 +435,7 @@ export function Discovery({
           </h2>
           <span className="flex items-center gap-1.5 text-[10px] text-stone-500">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            {demo ? 'Fictional demo listings' : 'Prelaunch · Host-declared listings'}
+            {demo ? 'Fictional demo listings' : 'Host-declared listings · Reservations disabled'}
           </span>
         </div>
         {loadError && (
@@ -483,18 +500,18 @@ export function Discovery({
                 <Search className="mx-auto mb-4 text-stone-400" />
                 <h3 className="text-lg font-semibold">
                   {!demo && listings.length === 0
-                    ? 'Good things are taking charge.'
+                    ? 'No published charging spaces.'
                     : 'No spaces match just yet.'}
                 </h3>
                 <p className="my-3 text-sm leading-7 muted">
                   {!demo && listings.length === 0
-                    ? 'Our host network is being prepared. There are no public charging spaces to browse yet, and reservations are not open.'
+                    ? 'This preview displays approved host submissions when available. The interactive portfolio demo uses fictional chargers in a separate workspace.'
                     : 'Try a different city or a broader filter.'}
                 </p>
                 {!demo && listings.length === 0 && (
                   <div className="mb-5 flex flex-wrap justify-center gap-3">
                     <Button asChild>
-                      <a href="/waitlist">Get launch updates</a>
+                      <a href="/how-it-works">Explore the project</a>
                     </Button>
                     <Button asChild variant="outline">
                       <a href="/host">Apply to host</a>
@@ -536,9 +553,9 @@ export function Discovery({
             <PlugIcon />
           </div>
           <div>
-            <h3 className="text-sm font-semibold">Have a charger? Make room for more.</h3>
+            <h3 className="text-sm font-semibold">Explore the host side of the marketplace.</h3>
             <p className="mt-1 text-xs leading-5 text-stone-500">
-              Turn your available charging time into a little extra income.
+              Manage listing details, review requests and complete simulated charging sessions.
             </p>
           </div>
           <Link
@@ -555,7 +572,7 @@ export function Discovery({
           </span>
           <span className="flex items-center gap-1.5">
             <Clock size={12} className="text-teal-700" />
-            {demo ? 'Reserve time that works for you' : 'Reservations open after launch'}
+            {demo ? 'Reserve time that works for you' : 'Reservations disabled in this mode'}
           </span>
           <span className="flex items-center gap-1.5">
             <Leaf size={12} className="text-teal-700" />

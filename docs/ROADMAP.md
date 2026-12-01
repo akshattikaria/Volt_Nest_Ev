@@ -1,19 +1,20 @@
-# Sustainable next steps
+# Portfolio completion criteria
 
-## Coding release v2
+VoltNest's current goal is a demonstrable full-stack engineering project. The release centers on fictional charging locations, simulated transactions, and clear evidence of correctness.
 
-Prepare the real commission-free prelaunch product and optional AdSense integration without creating external accounts or changing the live demo. Preserve the end-to-end fictional simulator for development. See PROGRESS.md for executed checks and current limits.
+## Release outcomes
 
-## At year-end or next year
+- A visitor can enter the demo as a driver, reserve and pay for a synthetic booking, switch to the host role, complete the session, and view a receipt.
+- The walkthrough explains role switching and the temporary browser workspace.
+- Account recovery succeeds through actual local Supabase Auth and captured email, and every full integration journey completes.
+- The README includes screenshots, architecture, setup, test commands, and engineering decisions.
+- The interface and primary documentation describe a portfolio project consistently.
+- A deployed release is checked on desktop and mobile, and its actual commit and readiness response are recorded.
 
-1. Configure a staging Supabase project, SMTP and CAPTCHA, and perform hosted Auth/Storage QA with two accounts plus one MFA administrator.
-2. Choose real privacy/contact/retention and support procedures. Practice application review and privacy-request processing before gathering meaningful customer data.
-3. Validate demand with drivers and authorized operators. Keep real reservations disabled while availability, compatibility and access conditions are being checked.
-4. Review and deliberately replace the old demo using the prepared Render configuration. The credential-free preview can be published before real signup if desired.
-5. Apply for AdSense only when the content/site/account is ready. Verify CMP behavior and ad placements before activation. No approval or earnings are guaranteed.
+## Maintenance
 
-## Separate future reservation release
+Recheck the unit, SQL, and relevant browser suites when behavior changes. Keep dependencies and toolchain pins current, preserve secret hygiene, and review demo capacity after hosting changes. Keep a working walkthrough and screenshots aligned with the released interface.
 
-Implement actual direct-to-host payment arrangements and session attestations without treating simulator records as real transactions. Review host authorization, physical access, cancellation/no-show terms, incident handling and support. Exact residential-address exchange, multi-bay capacity, metered energy and hardware integrations remain future work.
+## Demonstration scope
 
-Keep the ₹5,000 budget and approximately five-hour weekly capacity in mind. Avoid paid background services and ad-driven product complexity before there is a useful network and traffic.
+The portfolio scope uses synthetic locations, simulated money, and disposable demo storage. The separately configured account/application backend demonstrates real service interfaces through local integration tests.

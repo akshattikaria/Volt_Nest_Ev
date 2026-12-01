@@ -88,8 +88,8 @@ export function Shell({
       <div className="bg-teal-950 px-4 py-2 text-center text-[11px] tracking-wide text-teal-50">
         <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-lime-300" />
         {mode === 'demo'
-          ? 'A little preview of a greener journey. Fictional chargers. Simulated payments only.'
-          : 'Prelaunch · Zero booking commission. Reservations are not open yet.'}
+          ? 'VoltNest portfolio demo · Fictional chargers. Simulated payments only.'
+          : 'VoltNest portfolio project · Explore the marketplace design and charging guides.'}
         <Link href="/how-it-works" className="ml-3 underline underline-offset-4">
           How it works <ArrowUpRight size={11} className="inline" />
         </Link>
@@ -107,7 +107,7 @@ export function Shell({
             </span>
             <span className="text-[25px] font-extrabold tracking-[-1.3px]">
               volt<span className="text-teal-700">nest</span>
-              <span className="ml-1 align-top text-[10px] font-normal tracking-normal">beta</span>
+              <span className="ml-1 align-top text-[10px] font-normal tracking-normal">demo</span>
             </span>
           </Link>
           <nav
@@ -138,7 +138,7 @@ export function Shell({
             </span>
             <NotificationBell enabled={mode === 'supabase' && !!user} />
             <Button asChild variant="outline" className="hidden sm:inline-flex">
-              <a href={user ? '/dashboard' : '/login'}>
+              <a href={user ? '/dashboard' : mode === 'preview' ? '/how-it-works' : '/login'}>
                 {user ? (
                   <>
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#e4edd9] text-xs">
@@ -150,7 +150,7 @@ export function Shell({
                 ) : mode === 'demo' ? (
                   'Explore the demo'
                 ) : mode === 'preview' ? (
-                  'Coming soon'
+                  'About the project'
                 ) : (
                   'Sign in'
                 )}
@@ -228,11 +228,10 @@ export function Shell({
             <span className="font-bold text-teal-900">voltnest</span>
             <span className="mx-3">/</span>Good energy. Shared.
             <p className="mt-2 max-w-lg text-[11px] leading-relaxed">
-              A marketplace connecting drivers with independent hosts. Hosts provide and operate the
-              charging facilities.{' '}
+              An EV charging marketplace portfolio project with driver, host and review workflows.{' '}
               {mode === 'demo'
                 ? 'All demo locations are fictional.'
-                : 'No VoltNest booking commission. Charging fees will be paid directly to hosts when reservations launch.'}
+                : 'Explore the product design, charging guides and account workflows.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-5">

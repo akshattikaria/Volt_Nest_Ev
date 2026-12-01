@@ -13,11 +13,13 @@ export default async function AccountPage() {
     return (
       <div className="page max-w-2xl py-16">
         <span className="eyebrow">Your account</span>
-        <h1 className="my-5 text-3xl font-semibold">Account settings open with registration.</h1>
+        <h1 className="my-5 text-3xl font-semibold">
+          Account settings require a Supabase account.
+        </h1>
         <p className="text-sm leading-7 muted">
           {snapshot.mode === 'demo'
             ? 'Demonstration personas are fictional and do not create real accounts. Your simulated bookings remain available in the demo dashboard.'
-            : 'Registration has not opened yet. You can explore how VoltNest will work and check back for launch updates.'}
+            : 'This read-only preview keeps account registration closed. Explore the project walkthrough and charging guides.'}
         </p>
         <Link
           className="mt-6 inline-block text-sm text-teal-800 underline"

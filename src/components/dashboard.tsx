@@ -66,7 +66,7 @@ function DemoDashboard({
             {kind === 'host'
               ? 'Your spaces, your schedule, your community.'
               : kind === 'admin'
-                ? 'Review listings, monitor activity, and stay ready for launch.'
+                ? 'Review fictional listings and inspect simulated booking activity.'
                 : 'Your next charge and every journey after.'}
           </p>
         </div>

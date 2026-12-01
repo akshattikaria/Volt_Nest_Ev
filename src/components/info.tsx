@@ -4,56 +4,59 @@ import { Button } from './ui/button';
 import { appMode } from '@/lib/server/context';
 import { publicSiteConfig } from '@/lib/config';
 export function HowItWorks() {
-  const demo = appMode() === 'demo';
+  const mode = appMode(),
+    demo = mode === 'demo';
   const steps = demo
     ? [
         [
           Car,
-          '01 · Find your space',
-          'Explore clearly fictional chargers. Search by city, connector and vehicle category.',
+          'Book as a driver',
+          'Continue as driver and open The Green Courtyard. Choose tomorrow’s 06:00 – 08:00 slot, reserve it, and simulate the ₹60 deposit and ₹140 balance. Keep the six-digit booking code.',
         ],
         [
           PlugZap,
-          '02 · Try a reservation',
-          'Reserve a future demo slot. The simulated deposit is part of the total, and no real money is collected.',
+          'Switch to the host',
+          'Use “Switch demo role to continue the journey” on the booking page and choose host. In the same browser workspace, enter the booking code and select “Verify code & simulate arrival”.',
         ],
         [
           ShieldCheck,
-          '03 · Test the full journey',
-          'Simulate the balance payment, switch to host, verify the code, and complete a session.',
+          'Complete the session',
+          'Start charging, complete the session and confirm. Open the transaction receipt to see the simulated ₹200 total and host earning. Switch back to driver to see the completed booking.',
         ],
       ]
     : [
         [
           Car,
-          '01 · Tell us what you need',
-          'Register your interest in the cities and vehicle categories that matter to you. Real reservations are not open yet.',
+          'Explore discovery',
+          'Browse the search interface, approximate map and charging guides. This mode uses reviewed host submissions when available and keeps real reservations disabled.',
         ],
         [
           PlugZap,
-          '02 · Help build the network',
-          'Authorized hosts can prepare an application with technical specifications, photos and realistic availability.',
+          'Explore account workflows',
+          mode === 'preview'
+            ? 'The Supabase version supports accounts, saved chargers, host drafts, private photos and weekly availability. This read-only preview keeps account registration closed.'
+            : 'Use your account to save chargers, prepare a host application, upload private photos and set weekly availability. Reviewers can approve an application or request changes.',
         ],
         [
           ShieldCheck,
-          '03 · Charge with clarity',
-          'When reservations launch, review the host’s terms and compatibility before booking. Charging fees will be paid directly to the host.',
+          'Review the complete demo',
+          'The interactive demo uses fictional chargers and a separate browser workspace. Follow a booking through simulated payments, host check-in, completion and receipt.',
         ],
       ];
   return (
     <div className="page max-w-5xl">
       <p className="eyebrow">Good energy. Shared.</p>
       <h1 className="my-5 text-4xl font-semibold md:text-5xl">
-        A little space.
+        From driver to host.
         <br />
-        <span className="text-teal-700">A lot of possibility.</span>
+        <span className="text-teal-700">Try the complete journey.</span>
       </h1>
       <p className="max-w-2xl text-sm leading-7 muted">
-        VoltNest connects EV drivers with independent charging hosts. We help make the information
-        clearer and the connection simpler.{' '}
+        VoltNest is an EV charging marketplace portfolio project. It demonstrates discovery, booking
+        state transitions and role-based workflows.{' '}
         {demo
-          ? 'This is a fictional engineering demonstration.'
-          : 'We are preparing the network before opening reservations.'}
+          ? 'The walkthrough uses fictional chargers and simulated payments in your own browser workspace.'
+          : 'Explore the project design, charging guides and account workflows.'}
       </p>
       <div className="my-9 grid gap-5 md:grid-cols-3">
         {steps.map(([Icon, title, body]) => {
@@ -72,18 +75,17 @@ export function HowItWorks() {
           <BadgeIndianRupee />
         </span>
         <div>
-          <h2 className="text-2xl font-semibold">No booking commission. Clearer connections.</h2>
+          <h2 className="text-2xl font-semibold">Follow the booking through to its receipt.</h2>
           <p className="my-4 text-sm leading-7 muted">
-            VoltNest’s planned revenue comes from clearly labelled advertising, rather than taking a
-            percentage of charging fees. Drivers will pay hosts directly when reservations open.
-            VoltNest does not collect a charging deposit, redistribute money, or verify an outside
-            payment.{' '}
+            The prototype models a zero-commission marketplace with fees paid directly to hosts. The
+            simulator records a deposit, balance, cancellation and refund lifecycle using fictional
+            transactions.{' '}
             {demo &&
-              'A new ₹200 simulated session now shows ₹200 in estimated host earnings and ₹0 platform commission.'}
+              'A ₹200 simulated session shows ₹200 in host earnings and ₹0 platform commission.'}
           </p>
           <p className="text-sm leading-7 muted">
-            Advertising is optional and remains inactive until configured and approved. An ad is not
-            a charger recommendation or a safety endorsement, and it will not change search ranking.
+            Try a failed payment and retry, or cancel another booking to inspect its refund. Each
+            event stays in the same workspace as you switch between driver and host.
           </p>
         </div>
       </section>
@@ -96,8 +98,8 @@ export function HowItWorks() {
           Reserved time does not guarantee a particular amount of energy.
         </p>
         <Button asChild>
-          <Link href={demo ? '/explore' : '/guides'}>
-            {demo ? 'Explore the demo' : 'Read the charging guides'}
+          <Link href={demo ? '/login?next=/chargers/nest-bandra' : '/guides'}>
+            {demo ? 'Start the driver demo' : 'Read the charging guides'}
             <ArrowRight size={15} />
           </Link>
         </Button>
@@ -110,11 +112,11 @@ export function FAQ() {
   const qa = [
     [
       'Can I book a real charging session today?',
-      'No. VoltNest is in prelaunch. We are preparing accounts, host applications and the network before enabling real reservations. Do not build a real journey around this website yet.',
+      'VoltNest is a portfolio demonstration. Demo reservations and payments are simulated, and real charging reservations are disabled.',
     ],
     [
       'Does VoltNest take commission?',
-      'No. The planned business model is advertising-supported with zero VoltNest booking commission. When reservations open, charging fees will be paid directly to the host. There is no live charging checkout or deposit collection.',
+      'The prototype uses zero booking commission. A ₹200 simulated session records ₹200 in estimated host earnings. Its deposit and balance are parts of the same simulated total.',
     ],
     [
       'Are the chargers real?',
@@ -132,15 +134,15 @@ export function FAQ() {
     ],
     [
       'What happens after a host applies?',
-      'Hosts can save a draft, upload photos and submit for review. A reviewer may request changes, approve or reject the application with a reason. Approval does not open bookings during prelaunch and does not promise earnings or a launch date.',
+      'In Supabase mode, hosts can save a draft, upload photos and submit for review. A reviewer can request changes, approve or reject it with a reason. The demo has a separate fictional listing workflow for testing moderation.',
     ],
     [
-      'Will there be ads everywhere?',
-      'No. Optional labelled advertising is limited to public information pages. It is excluded from sign-in, account settings, applications, administration and transactional screens. Ads stay inactive until provider setup and approval are complete.',
+      'Does the portfolio demo show advertising?',
+      'Advertising is disabled in the demo and preview modes. An optional provider adapter is retained for exploring consent and document isolation in the separately configured Supabase version.',
     ],
     [
-      'Do advertisements influence charger ranking?',
-      'No. An advertisement is separate from discovery results and does not imply that a facility is recommended, compatible or verified by VoltNest.',
+      'What can I explore as a host?',
+      'Switch to host in the same browser workspace to inspect simulated bookings, check in a driver and complete a charging session. The host dashboard also supports creating and editing fictional listings.',
     ],
     [
       'How are home addresses protected?',
@@ -148,7 +150,7 @@ export function FAQ() {
     ],
     [
       'Can I withdraw my information?',
-      'Signed-in account settings provide access to your data and privacy requests. Waitlist consent can be withdrawn through a verified account. The operator must publish a working privacy contact and retention policy before collecting real prelaunch submissions.',
+      'Supabase account settings provide export, interest-form withdrawal and deletion-request workflows. Demo submissions use disposable test data in an isolated browser workspace.',
     ],
     ...(demo
       ? [
@@ -164,7 +166,7 @@ export function FAQ() {
       <p className="eyebrow">A few helpful answers</p>
       <h1 className="my-5 text-4xl font-semibold">A clearer road ahead.</h1>
       <p className="mb-8 text-sm leading-7 muted">
-        What is available now, what comes later, and how the marketplace works.
+        How to explore the portfolio demo and understand the marketplace workflows.
       </p>
       <div className="space-y-3">
         {qa.map(([q, a]) => (
@@ -188,7 +190,7 @@ export function Privacy() {
   const sections = [
     [
       'Information you choose to provide',
-      'Prelaunch interests include email, city, driver/host interest, vehicle category and consent. Accounts include a verified identity and display name. Hosts may submit facility specifications, availability and photographs. Saved chargers, application revisions and necessary security/audit events support the service. We do not collect real payment-card, bank or UPI credentials.',
+      'Use fictional details in the demo. The interest-form workflow accepts email, city, role, vehicle category and consent. Supabase mode separately supports account identity, host specifications, photographs, saved chargers and review history. Payment-card, bank and UPI credentials are outside the demonstration.',
     ],
     [
       'Location and photographs',
@@ -196,7 +198,7 @@ export function Privacy() {
     ],
     [
       'How information is used',
-      'We use account information to provide access, review applications, remember preferences and handle verified privacy requests. Launch-interest consent is separate from optional advertising preferences. We do not sell a list of drivers or hosts to advertisers, and we do not use booking or account details as ad-targeting parameters.',
+      'We use account information to provide access, review applications, remember preferences and handle verified privacy requests. Interest-form consent is separate from optional advertising preferences. We do not sell a list of drivers or hosts to advertisers, and we do not use booking or account details as ad-targeting parameters.',
     ],
     [
       'Storage and access',
@@ -226,9 +228,8 @@ export function Privacy() {
       <p className="eyebrow">Privacy & safety</p>
       <h1 className="my-5 text-4xl font-semibold">Trust starts with clarity.</h1>
       <p className="text-sm leading-7 muted">
-        These prelaunch disclosures describe the product’s intended data handling. VoltNest is a
-        provisional brand. The operator’s final contact and retention details must be published
-        before real information is collected.
+        These disclosures describe the portfolio demonstration and its separate Supabase account
+        workflows. Use fictional information when exploring the demo.
       </p>
       {sections.map(([title, body]) => (
         <section className="mt-8" key={title}>
@@ -244,7 +245,7 @@ export function Privacy() {
               {publicSiteConfig.contactEmail}
             </a>
           ) : (
-            'A public contact will be published before sign-ups open.'
+            'Public submissions are closed when a contact and retention policy are unavailable.'
           )}{' '}
           You can also review available{' '}
           <a className="text-teal-800 underline" href="/account">
@@ -262,12 +263,11 @@ export function Contact() {
       <p className="eyebrow">Let’s keep the connection clear</p>
       <h1 className="my-5 text-4xl font-semibold">A question about VoltNest?</h1>
       <p className="mb-8 text-sm leading-7 muted">
-        Read the FAQs for prelaunch availability, host applications and the planned commission-free
-        model.
+        Read the FAQs for demo access, simulated bookings, host applications and privacy controls.
       </p>
       <div className="panel p-7">
         <Leaf className="mb-4 text-teal-700" />
-        <h2 className="mb-3 text-xl font-semibold">Prelaunch enquiries</h2>
+        <h2 className="mb-3 text-xl font-semibold">About this portfolio project</h2>
         {publicSiteConfig.contactEmail ? (
           <p className="text-sm leading-7 muted">
             Contact the operator at{' '}
@@ -281,8 +281,8 @@ export function Contact() {
           </p>
         ) : (
           <p className="text-sm leading-7 muted">
-            Contact details will be published before sign-ups open. Until then, please do not send
-            personal or facility information. No real reservations are available.
+            VoltNest is an engineering portfolio project. Explore the walkthrough for the driver and
+            host experience, and use fictional information in the interactive demo.
           </p>
         )}
         <div className="mt-6 flex flex-wrap gap-3">
@@ -304,20 +304,20 @@ export function Contact() {
 export function Terms() {
   return (
     <article className="page max-w-3xl">
-      <p className="eyebrow">Prelaunch terms</p>
+      <p className="eyebrow">Demo terms</p>
       <h1 className="my-5 text-4xl font-semibold">Clear expectations, from the start.</h1>
       {[
         [
           'Current availability',
-          'VoltNest is a prelaunch software product. Real reservations and charging payments are disabled. Indicative host information is not a binding offer of access, energy delivery or a launch date. Development demos are fictional and clearly labelled.',
+          'VoltNest is a software portfolio project. Its interactive demo uses fictional chargers, simulated payments and disposable browser workspaces. Real charging reservations and payments are disabled.',
         ],
         [
           'Marketplace role',
           'VoltNest connects drivers and independent hosts. It does not own, install or operate charging facilities, supply electricity, employ operators or certify safety. Hosts must be authorized to offer facilities and remain responsible for safe, lawful operation and accurate listing information.',
         ],
         [
-          'Planned fees and advertising',
-          'VoltNest charges no booking commission. Charging fees will be paid directly to hosts when real reservations launch. Advertising may support the product but is separate from charger ranking and is not an endorsement. No ad earnings, host revenue or customer demand is guaranteed.',
+          'Simulated fees and advertising',
+          'The simulator models zero commission, a deposit and balance, cancellations, refunds and host earnings using fictional funds. Advertising is disabled in the demo and preview modes.',
         ],
         [
           'Responsible participation',
@@ -328,8 +328,8 @@ export function Terms() {
           'Protect your sign-in credentials and use account settings for verified privacy requests. Administrator access is separately provisioned. The privacy information explains the intended handling of accounts, applications, interests and optional advertising.',
         ],
         [
-          'Before reservations launch',
-          'Real booking terms, direct-host payment arrangements, cancellation processes and operational support will need to be published and reviewed before physical reservations are enabled. These prelaunch notes do not replace those future agreements.',
+          'Demonstration scope',
+          'Booking records and receipts describe simulated software events. Physical charger access, energy delivery, payment settlement and operational support are outside this portfolio demonstration.',
         ],
       ].map(([title, body]) => (
         <section key={title} className="mt-8">
@@ -338,7 +338,7 @@ export function Terms() {
         </section>
       ))}
       <p className="mt-8 text-xs muted">
-        Last updated 29 October 2026 ·{' '}
+        Last updated 1 December 2026 ·{' '}
         <Link href="/privacy" className="text-teal-800 underline">
           Privacy & safety
         </Link>

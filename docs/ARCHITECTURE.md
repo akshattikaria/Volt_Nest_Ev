@@ -1,25 +1,32 @@
 # Architecture
 
-VoltNest remains a Next.js App Router monolith with TypeScript, Tailwind, reusable Radix/shadcn-style controls, Leaflet/OpenStreetMap, Zod, Supabase and a separately selected SQLite simulator. No microservices, paid map API, live charging gateway or job queue is added.
+VoltNest is a Next.js App Router monolith with TypeScript, React, Tailwind, Radix controls, Leaflet/OpenStreetMap, Zod, Supabase, and a separately selected SQLite simulator. The portfolio release emphasizes reproducible booking workflows and database-backed authorization.
 
 ## Runtime boundaries
 
-`APP_MODE=preview` is a read-only prelaunch experience with no fictional live locations and no accepted personal-data writes. `APP_MODE=demo` is the explicitly fictional, per-browser server SQLite simulator. `APP_MODE=supabase` uses real Auth/PostgreSQL/Storage and production prelaunch workflows. Production must select a mode explicitly and never falls back when backend credentials fail.
+`APP_MODE=demo` selects fictional, per-browser SQLite workspaces with signed role sessions. Visitors can try driver and host journeys without an account. Administrator personas require private non-production development. Production demo processes require a generated `SESSION_SECRET`.
 
-All real reservations, payments and charging-session writes remain disabled by HTTP allowlists and the upgraded SQL boundary. The booking simulator stays available for development QA. New policy defaults have zero commission; historical financial snapshots and ledger entries are preserved.
+`APP_MODE=preview` selects read-only presentation and content. `APP_MODE=supabase` selects the Auth/PostgreSQL/Storage backend with account, host-application, moderation, publication, and notification workflows. Production requires an explicit selection. Backend configuration failures produce errors.
 
-## Data and interfaces
+The Supabase API and upgraded SQL boundary close charging reservations, payment collection, and charging-session writes. The portfolio booking engine runs in the simulator. Prospective simulator policies use zero commission and preserve historical financial snapshots.
 
-Normal authenticated operations use the user's verified session with RLS and targeted RPCs. Public discovery uses paginated queries and individual listing lookups; applications use partial JSON draft details separate from strict published charger specifications. Approved listings carry weekly IST schedules and sanitized photo references. Server-signed links do not make a pending image publicly authorized.
+## Data flow
 
-`prelaunch_dashboard` serves only caller-owned data or MFA-authorized admin queues. `prelaunch_action` validates lifecycle and ownership; administrative reviews require a separately provisioned admin flag and AAL2. Saved chargers and privacy requests are normalized tables with RLS. Legacy snapshots/unsafe generic access are restricted by the additive migration.
+The server verifies the runtime and session before selecting a repository implementation. Demo allocation creates a bounded SQLite workspace tied to a signed browser cookie. Booking changes and related ledger/refund records commit together. Write transactions and interval overlap triggers protect concurrent slot allocation. Signed simulated gateway events use idempotency keys to handle retries.
 
-A narrow server-only service client handles validated anonymous lead submission and sanitized photo writes. Lead submissions require CAPTCHA and durable source/global rate checks. Authenticated uploads reserve durable account/global object, byte, rate and concurrency budgets before body reading or image processing; bounded lazy cleanup uses exclusive deletion claims and the Storage API. Both boundaries enforce exact origin and body limits. Ordinary profile/application/review operations do not use service privileges.
+Supabase operations use the caller's verified session with RLS and targeted RPCs. Public discovery uses paginated queries and individual listing lookups. Applications store incomplete drafts separately from strict published specifications. Approved listings carry weekly IST schedules and sanitized photo references.
 
-## Advertising
+`prelaunch_dashboard` serves caller-owned data or MFA-authorized administrator queues. `prelaunch_action` enforces lifecycle and ownership. Administrator reviews require a provisioned admin flag, AAL2, and the exact submitted application version. Saved chargers, notifications, and privacy requests have database authorization.
 
-AdSense is an optional public-content adapter. Configuration and visitor consent gate the provider; failures close the gate. No ad script belongs in private, transactional, or simulator screens. Advertising never affects charger ranking or commission. See ADVERTISING.md for the provider/consent activation gates.
+A narrow server-only service client handles validated anonymous submissions and sanitized photo writes. Uploads reserve durable account/global count, bytes, rate, and concurrent-processing budgets before body reading or image decoding. Cleanup uses exclusive deletion claims and the Storage API. Request boundaries enforce origin and body limits.
 
-## Verification boundary
+## Tradeoffs
 
-Unit and SSR tests cover configuration, security helpers, image sanitation, zero-commission prices and product UI. Playwright covers desktop/mobile simulation and credential-free prelaunch. Disposable PostgreSQL tests execute migration/RLS/RPC workflows, including upgrade preservation. Actual hosted email/Auth/Storage, advertising approval and production operating policies remain separate activation work.
+- SQLite makes the fictional demo easy to run and gives each browser an isolated workspace. Its server files are disposable and tied to the host filesystem.
+- Supabase supplies real account identity, RLS, RPCs, and private object storage for the backend showcase. Local integration tests validate those actual service interfaces.
+- Lazy transactional cleanup keeps the simulator independent of a scheduler. Expired allocations and orphaned uploads can occupy capacity until another relevant request triggers cleanup.
+- A monolith keeps deployment and reproduction manageable while retaining explicit runtime and privilege boundaries.
+
+## Verification
+
+Vitest checks configuration, domain transitions, security, sanitation, resource budgets, and server-rendered UI. Playwright covers desktop/mobile simulation and read-only presentation. Disposable PostgreSQL tests execute migrations, authorization, RPCs, upgrade preservation, and concurrent upload admission. The dedicated Supabase suite exercises actual Auth, Storage, PostgreSQL, MFA, and local email capture. Current outcomes live in [PROGRESS.md](PROGRESS.md).

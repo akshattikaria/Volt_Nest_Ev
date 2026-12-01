@@ -42,7 +42,9 @@ export async function proxy(request: NextRequest) {
   ].join('; ');
   requestHeaders.set('Content-Security-Policy', policy);
   let response = NextResponse.next({ request: { headers: requestHeaders } });
-  if (process.env.APP_MODE === 'supabase') {
+  // The callback must exchange its PKCE code before validating an old session.
+  // Supabase clears pending verifiers when getUser finds a revoked session.
+  if (process.env.APP_MODE === 'supabase' && path !== '/auth/callback') {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
       key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (url && key) {

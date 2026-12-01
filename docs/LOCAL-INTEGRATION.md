@@ -1,41 +1,56 @@
-# Actual local Supabase integration tests
+# Local Supabase integration tests
 
-`npm run test:integration` starts a disposable local Supabase project, applies every migration, captures authentication email locally, runs Playwright against the real Auth/PostgreSQL/Storage services, and stops only that project. No hosted account, real customer, payment or external mail delivery is used.
+`npm run test:integration` starts a disposable local Supabase project, applies all migrations, captures authentication email in Mailpit, runs Playwright against Auth/PostgreSQL/Storage, and stops its dedicated project.
 
-## Requirements and scope
+## Requirements
 
-Use Node 24, npm, local Docker and Playwright Chromium. The runner pins Supabase CLI 3.0.0 and excludes optional studio/analytics/realtime/image-transform services. It still downloads substantial official database and storage images: provide several GB of free Docker storage. GitHub Actions is the intended alternative when the coding environment or a laptop is too small.
+Use Node 24, npm, local Docker, and Playwright Chromium. The runner pins Supabase CLI 3.0.0 and excludes optional studio/analytics/realtime/image-transform services. Reserve sufficient storage for the official database and Storage images, their expanded layers, and Docker's storage driver overhead.
 
-The integration project is `voltnest-it`. Ports are API 54331, PostgreSQL 54332, local email capture 54334 and Next.js 3003. These must be free. The runner refuses to reset an existing integration database and never targets a hosted URL. Test settings are generated under ignored `node_modules/.cache/voltnest-integration`; production configuration and data are unchanged. Custom SMTP/send-email hooks in the source local configuration are refused, so tests cannot accidentally deliver email externally.
+The dedicated project is `voltnest-it`. Ports are API 54331, PostgreSQL 54332, local email capture 54334, and Next.js 3003. The runner refuses an existing integration database. Settings and logs live under ignored `node_modules/.cache/voltnest-integration`. Test actors use generated `example.invalid` addresses and generated passwords, with email delivered to local capture.
 
 ```bash
 npm ci
-npx playwright install --with-deps chromium
+npx playwright install --with-deps chromium --only-shell
 npm run test:integration
 ```
 
-Run browser suites sequentially: Next.js uses a project development lock. The integration command supplies all local test environment values in memory; do not copy a hosted key into these tests.
+An installed Chromium can be selected with `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium`. Run browser suites sequentially because Next.js uses a development lock. The integration command supplies local test configuration in memory. Custom SMTP or send-email hooks are refused.
 
-## What the suite exercises
+## Managed cloud execution
 
-- Three genuine email-confirmed actors created through the application and actual local Auth service.
-- Confirmation and recovery links read from local Mailpit, account login/logout, changed-password acceptance and old-password rejection, genuine token refresh, and profile persistence in a new browser context.
-- A partial host draft created through the browser, actual uploaded image decoding and EXIF removal, owner-only Storage signing before moderation, and another user's denied private-image access.
-- Actual administrator TOTP enrollment and verification. The admin flag is granted only through a fixture SQL statement inside the dedicated disposable database; users cannot promote themselves through the application.
-- Application changes requested, revision, resubmission, approval, and approved-only photo publication.
-- Administrator/host notification delivery, AAL1 exclusion for administrator messages, another user's denied read operation, idempotent mark-read and the rendered inbox.
-- Backend-backed discovery recovery from stale page URLs, independent administrative privacy/waitlist pages with more than 20 entries, review filters retained after mutation, account interest changes and current-role enforcement. Network-failure and latency injections exercise UI recovery while authentication, storage and database operations still use the actual local services.
+A proxy-managed Docker runtime can route BusyBox health probes through its outbound proxy. When that prevents the container's own loopback health request, the runner supports `VOLTNEST_LOCAL_HEALTH_CHECKS=1`. This selects direct loopback probes for the dedicated local Auth and Storage services. Outbound service requests use the configured proxy and TLS verification.
 
-The application remains in prelaunch throughout; no charging reservation or payment is enabled. All actors have generated `example.invalid` email addresses and generated test passwords.
+This cloud workspace also uses writable locations for npm and CLI state.
+
+```bash
+SUPABASE_HOME=/workspace/.voltnest-supabase \
+  npm_config_cache=/workspace/.voltnest-npm-cache \
+  PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium \
+  VOLTNEST_LOCAL_HEALTH_CHECKS=1 npm run test:integration
+```
+
+## Service journeys
+
+A standalone regression verifies recovery after a remotely revoked browser session. The serial account/application suite then covers five workflows.
+
+1. Email confirmation, recovery, sign-in, changed-password enforcement, refresh, and profile persistence in another browser context.
+2. Partial host drafts, image sanitization and private access, genuine administrator TOTP, reviews, publication, and private notifications.
+3. Independent administrator queues, retained filters, role revocation, interests, and recovery from delayed or failed requests.
+4. Listing pause/resume, suspension/reinstatement, reapproval, bookmarks, stale versions, and private/public Storage behavior.
+5. Upload budgets, exact submitted-review versions, midnight schedule boundaries, and discovery above the historical price ceiling.
+
+The application exercises the Supabase account/application backend. Charging payments and reservations are simulated through the separate demo runtime.
 
 ## Logs and cleanup
 
-CLI start/status output can contain local privileged keys. It is captured in ignored files with restrictive permissions, never committed or uploaded as CI artifacts. Failures print a short redacted diagnostic selection; inspect local logs privately when more detail is required. The runner's finally block uses `supabase stop --no-backup` for this dedicated project only. An interrupted process may require deliberate cleanup of the `voltnest-it` stack before rerunning.
+CLI output can contain local privileged keys. The runner captures start/status output in ignored files with restrictive permissions and prints a short redacted diagnostic selection on failure. Keep codes, verifiers, tokens, passwords, and full callback URLs private when diagnosing Auth.
 
-## Verification boundary
+The runner stops only the dedicated `voltnest-it` project with disposable state. An interrupted process may require deliberate cleanup before rerunning. Preserve unrelated Docker containers and projects.
 
-The full suite passed in [GitHub Actions Quality run 42866207443](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/42866207443): both integration journeys passed in 42.4 seconds against the actual CLI-managed Auth, PostgreSQL, Storage and Mailpit services. This verifies the account, private photo, genuine administrator MFA, moderation and notification flows listed above. The run also passed the separate quality and PostgreSQL jobs.
+## Results and troubleshooting
 
-The standard command uses current pinned Supabase CLI service images and is the full-stack test. A small environment using Docker's VFS driver may fail while unpacking the large PostgreSQL or Storage images. This is an infrastructure failure, not a passing test or proof that the application is broken.
+Current results live in [PROGRESS.md](PROGRESS.md). Historical PR checks passed five journeys, while a later merge check failed recovery and skipped its four dependent journeys. The portfolio release corrects proxy ordering for a demonstrated revoked-session failure and adds a service regression. The final standard local run passed all six journeys in 2.0 minutes, including both the original recovery flow and the new regression, with zero skips. It exercised actual Auth, PostgreSQL, Storage, Mailpit, and administrator MFA using the documented cloud settings. The historical CI failure cause remains unproven.
 
-In the constrained coding environment, the full local image pull failed with `no space left on device`. A separate lean diagnostic started genuine PostgreSQL 17, GoTrue v2.197.0, PostgREST v16.5 and Mailpit v1.31.3, but its initial browser signup failed before confirmation. That custom diagnostic did not pass and is not the verification result. Its metadata-only Storage schema was not a substitute for the real Storage service; the successful standard CI run is the authoritative full-stack evidence. Hosted SMTP deliverability, real CAPTCHA provider settings and hosted Supabase operations remain separate activation checks even after the local suite passes.
+Distinguish image downloads, unpacking/storage limits, Docker permissions, and container health-check failures from executed application assertions. A failed service prerequisite produces no passing integration result. In a proxy-managed environment, inspect the reported health-check target and the service's local networking configuration before changing provider access. Keep TLS and artifact verification enabled.
+
+Successful local integration verifies these service interfaces with generated actors. Hosted SMTP delivery, CAPTCHA configuration, and provider-specific operation need separate validation when those services are configured.

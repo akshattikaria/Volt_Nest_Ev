@@ -149,7 +149,7 @@ export function AccountSettings({
               Your information, your choice
             </h2>
             <p className="my-4 text-xs leading-6 muted">
-              Download a copy of your account information or withdraw your launch-list consent.
+              Download a copy of your account information or withdraw your interest-form consent.
               Withdrawing consent does not delete your account.
             </p>
             <a
@@ -164,9 +164,9 @@ export function AccountSettings({
                 action="withdraw_waitlist"
                 input={{}}
                 variant="outline"
-                confirm="Withdraw your consent to receive launch-list communications? Your account and host applications will remain available."
+                confirm="Withdraw your interest-form consent? Your account and host applications will remain available."
               >
-                Withdraw launch-list consent
+                Withdraw interest-form consent
               </ActionButton>
             </div>
             <Link href="/privacy" className="mt-4 inline-block text-xs text-teal-800 underline">

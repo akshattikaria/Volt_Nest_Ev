@@ -2,7 +2,7 @@ import { publicMetadata } from '@/lib/site-metadata';
 export function generateMetadata() {
   return publicMetadata(
     'How VoltNest works',
-    'Learn about the commission-free EV charging marketplace being prepared for India.',
+    'Follow the VoltNest driver-to-host demo from booking through simulated payment, check-in and receipt.',
     '/how-it-works',
   );
 }

@@ -2,7 +2,7 @@ import { publicMetadata } from '@/lib/site-metadata';
 export function generateMetadata() {
   return publicMetadata(
     'Privacy and safety',
-    'Understand prelaunch data choices, residential privacy and independent facility responsibility.',
+    'Understand demo workspaces, account data choices and listing privacy in the VoltNest portfolio project.',
     '/privacy',
   );
 }

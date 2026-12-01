@@ -80,7 +80,7 @@ export function PrelaunchDashboard({
     <div className="page">
       <div className="mb-8 flex flex-wrap items-start justify-between gap-5">
         <div>
-          <p className="eyebrow">Your {kind} workspace · Prelaunch</p>
+          <p className="eyebrow">Your {kind} workspace · Portfolio project</p>
           <h1 className="mt-3 text-3xl font-semibold">
             {kind === 'host'
               ? 'Make space for something good.'
@@ -89,7 +89,7 @@ export function PrelaunchDashboard({
           <p className="mt-3 max-w-2xl text-sm leading-7 text-stone-500">
             {kind === 'host'
               ? 'Prepare your authorised charging space, save your progress, and track your application.'
-              : 'Tell us what you drive, save spaces that interest you, and be ready when your city launches.'}
+              : 'Set your vehicle preferences and explore the saved-charger workflow.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -107,11 +107,11 @@ export function PrelaunchDashboard({
       <div className="mb-7 rounded-2xl border border-teal-100 bg-teal-50 p-5">
         <p className="flex items-center gap-2 text-sm font-semibold text-teal-950">
           <Clock3 size={18} />
-          Building the network before opening reservations.
+          Explore account and host application workflows.
         </p>
         <p className="mt-2 text-xs leading-6 text-teal-900">
-          VoltNest takes no booking commission. When reservations launch, charging fees will be paid
-          directly to hosts. There are no deposits or charging payments to make during prelaunch.
+          The prototype models zero commission and fees paid directly to hosts. Real reservations
+          and charging payments are disabled in this mode.
         </p>
       </div>
       <div className="mb-8 grid gap-4 sm:grid-cols-3">
@@ -139,7 +139,7 @@ export function PrelaunchDashboard({
             <Metric
               icon={MapPin}
               value={data?.profile?.city || 'Choose a city'}
-              label="Your launch city"
+              label="Your preferred city"
             />
             <Metric
               icon={Heart}
@@ -240,7 +240,7 @@ export function PrelaunchDashboard({
             )}
           </section>
           <section className="panel h-fit p-6">
-            <h2 className="text-xl font-semibold">Your launch preferences</h2>
+            <h2 className="text-xl font-semibold">Your charging preferences</h2>
             <dl className="my-5 space-y-4 text-sm">
               <div>
                 <dt className="text-xs text-stone-500">City</dt>
@@ -527,11 +527,11 @@ export function PrelaunchAdmin({ snapshot }: { snapshot: Snapshot }) {
     <div className="page">
       <div className="mb-8 flex flex-wrap items-start justify-between gap-5">
         <div>
-          <p className="eyebrow">Administration · Prelaunch</p>
+          <p className="eyebrow">Administration · Portfolio project</p>
           <h1 className="mt-3 text-3xl font-semibold">A network worth trusting.</h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-stone-500">
-            Review host applications, protect personal data, and prepare for launch. No charging
-            transactions are collected.
+            Review host applications and explore privacy-request handling. Charging transactions are
+            disabled in this mode.
           </p>
         </div>
         <Button asChild variant="outline">

@@ -31,10 +31,14 @@ test('preview closes account, lead and payment writes without fake success', asy
   baseURL,
 }) => {
   await page.goto('/login');
-  await expect(page.getByText('Accounts open soon.', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Accounts are disabled in this preview.', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: /Continue as/ })).toHaveCount(0);
   await page.goto('/waitlist');
-  await expect(page.getByRole('heading', { name: 'The waitlist opens soon.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Interest form unavailable in this preview.' }),
+  ).toBeVisible();
   await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0);
   for (const path of ['auth', 'demo', 'action']) {
     const r = await request.post(`/api/${path}`, {
@@ -80,7 +84,7 @@ test('navigation and privacy controls remain usable on mobile', async ({
   }
   await page.goto('/account');
   await expect(
-    page.getByRole('heading', { name: 'Account settings open with registration.' }),
+    page.getByRole('heading', { name: 'Account settings require a Supabase account.' }),
   ).toBeVisible();
   for (const path of ['/host', '/admin']) {
     await page.goto(path);

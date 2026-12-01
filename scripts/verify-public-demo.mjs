@@ -20,7 +20,8 @@ const browser = await chromium.launch({
 });
 try {
   const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
-  const context = await browser.newContext(proxy ? { proxy: { server: proxy } } : {});
+  const loopback = ['localhost', '127.0.0.1'].includes(target.hostname);
+  const context = await browser.newContext(proxy && !loopback ? { proxy: { server: proxy } } : {});
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

@@ -1,82 +1,45 @@
-# VoltNest — standalone handover
-Updated 16 November 2026. Start here when continuing without the original ChatGPT conversation.
+# VoltNest portfolio handover
 
-## Your durable copies
-- Source, history, tests, migrations and configuration: https://github.com/akshattikaria/Volt_Nest_Ev (private; use your GitHub account).
-- Live preview: https://voltnest-demo.onrender.com
-- Render service: https://dashboard.render.com/web/srv-dbb6073l550s73cgbmhg
-- Render Blueprint: exs-dbb5vsmi0phs73f34fu0 in “My Workspace”.
-- Latest deployed application commit: 0d9b836dc5ae30a380b90b449d546ecab0367c41.
-- Verified live deployment: dep-dbte80uc6qcc738v5aj0, 16 November 2026.
-- Audit fixes merged in PR #2; additional navigation race fixed and merged in PR #3.
-- This handover is a documentation-only addition after that deployed commit.
+Updated 1 December 2026. VoltNest is an EV-charging marketplace engineering portfolio project. The primary demonstration uses fictional locations, isolated browser workspaces, and simulated payments.
 
-GitHub and Render are separate accounts/services from ChatGPT. Running the existing preview does not require this conversation or a ChatGPT subscription. Their own account, Free-tier quota, inactivity and availability rules still apply. This repository contains no OpenAI API integration required to serve the preview.
+## Start here
 
-Temporary coding-environment files, test screenshots, captured logs and local simulator databases are not durable backups. They are not required to reproduce the application. Preserve anything personally important separately. Secrets and any future hosted database contents belong in the provider accounts/backups, never Git.
+1. Read [README.md](../README.md) and [AGENTS.md](../AGENTS.md).
+2. Use Node 24 and `npm ci`. Copy `.env.example` to `.env.local` and run `npm run dev` in demo mode.
+3. Follow `/how-it-works` or the README's driver-to-host walkthrough.
+4. Read [PROGRESS.md](PROGRESS.md) for executed checks and outstanding release verification.
+5. Run relevant unit, SQL, and browser checks before a release. Browser suites run sequentially.
 
-## What is live
-Render runs one Free Node web service from main, using render.yaml:
-- APP_MODE=preview; ADS_ENABLED=false; ADS_CMP_ENABLED=false.
-- npm ci --include=dev && npm run build
-- bash scripts/start-cloud-preview.sh
-- Health: /api/health/ready
-- Listens on 0.0.0.0:$PORT; Render supplies the public HTTPS URL.
-- Service automatic deployments are off. Blueprint Auto Sync is on and can apply configuration changes independently. Review render.yaml changes before merging.
+## Modes
 
-The live site is a credential-free prelaunch preview. Accounts, waitlist writes and reservations are intentionally closed; no fictional chargers are presented as real locations. Preview does not use a hosted Supabase database. No hosted migrations were applied during this deployment.
+The public portfolio configuration uses `APP_MODE=demo`, `PUBLIC_DEMO=true`, and a generated session secret. Driver and host personas share a browser-isolated SQLite workspace. Production disables administrator impersonation. Private local development can exercise administrator moderation.
 
-The fictional booking simulator remains in the source under APP_MODE=demo. Use it in a development/cloud workspace for driver/host/payment journeys. Its bounded SQLite workspaces are disposable, not production persistence. Public administrator impersonation is restricted. See DEMO-RESOURCES.md and README.md.
+`preview` remains a credential-free, read-only presentation mode. `supabase` runs the account/application backend with real Auth, PostgreSQL, private Storage, and administrator MFA. That backend has a dedicated local integration suite and closes charging reservation/payment writes.
 
-Revenue direction: zero booking commission, future advertising. Ads are currently disabled. Payments are simulated only; real reservations/payments are not activated. Hosts provide the charging facilities; VoltNest does not own/install chargers or supply electricity.
+Demo data is temporary. Host restarts and workspace expiry can reset it. Use fictional information. Preserve source, configuration, and test evidence in Git, and keep secret values in provider settings.
 
-## Verification and the unresolved issue
-Successful PR #3 CI: https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/43727055599
-- TypeScript, lint and production build passed.
-- 202 unit tests; 463 PostgreSQL assertions.
-- 24 simulator, 16 preview and 5 full Supabase browser journeys passed.
-- The navigation race was reproduced 3/10 before the fix and the unchanged mobile test passed 15 consecutive runs after it.
-- Public deployed desktop/mobile checks passed: readiness, price filters, document isolation before waitlist, login/admin restrictions, map tiles, no page errors or ad requests.
+## Repository and deployment
 
-IMPORTANT: latest application merge CI https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/43854953896 is NOT fully green. Application and database jobs passed. The isolated Supabase job failed twice at e2e-integration/marketplace.spec.ts:181: password recovery returned /login?error=confirmation instead of /account/reset-password. Four later serial journeys did not run. The identical source tree passed the earlier PR run. No root cause has been established.
+- Source repository is https://github.com/akshattikaria/Volt_Nest_Ev.
+- Existing Render address is https://voltnest-demo.onrender.com.
+- Existing Render service is https://dashboard.render.com/web/srv-dbb6073l550s73cgbmhg.
+- Existing Blueprint is `exs-dbb5vsmi0phs73f34fu0`.
+- The last recorded public deployment was commit `0d9b836dc5ae30a380b90b449d546ecab0367c41`, deployment `dep-dbte80uc6qcc738v5aj0`, verified on 16 November 2026 in preview mode.
 
-Resolve this before enabling real accounts. Next diagnostic step: capture sanitized provider error code/status and whether a callback code / PKCE verifier exists. Never log codes, verifier values, tokens, passwords or full callback URLs. Inspect src/app/auth/callback/route.ts, authentication() in src/app/api/[...path]/route.ts, src/lib/server/context.ts, src/proxy.ts and the integration harness. Do not claim this is a timeout or fixed without evidence. The public preview keeps authentication closed.
+The portfolio release prepares an interactive demo deployment. Its public deployment and reachability require fresh evidence. Render service automatic deployment is off. Blueprint Auto Sync can apply configuration changes independently, so inspect `render.yaml` before merging. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
-## Continue development without this chat
-Use any capable coding environment, another AI coding tool, a collaborator, or a GitHub-connected cloud workspace. Check the provider's free allowance before creating resources; a Codespace is optional, not required for hosting.
+## Recovery regression history
 
-1. Clone this repository; start from current main. Read AGENTS.md, this handover and README.md.
-2. Use Node 24.19.0 (the tested CI/Render version); run npm ci.
-3. Copy .env.example to .env.local. Keep APP_MODE=preview initially. Placeholders only are committed.
-4. Run npm run dev. A cloud IDE must forward port 3000; its localhost URL is not your laptop's URL.
-5. For simulation change APP_MODE=demo; read README.md for role access and SESSION_SECRET requirements. Keep data separate from real users.
-6. Run npm run typecheck, npm run lint, npm test and APP_MODE=preview npm run build.
-7. Browser suites: npm run test:e2e and npm run test:prelaunch. Install Playwright Chromium first. Use a fresh temporary DEMO_DATA_DIR for repeated simulator tests.
-8. Docker-capable environments can run npm run test:db and npm run test:integration. The latter uses isolated local Supabase Auth/Postgres/Storage/email capture; it must not target a hosted project.
-9. npm run test:public is the older DEMO-mode booking verifier. Do not use it on the live PREVIEW service.
-10. Work on a branch, review diffs/secrets, run relevant checks, and merge deliberately. Never force-push over existing history.
+The earlier PR #3 integration run passed five service journeys. The subsequent merge run failed password recovery twice at `e2e-integration/marketplace.spec.ts`, returning `/login?error=confirmation` in place of the reset form. Four dependent journeys were skipped. The portfolio release fixes a demonstrated recovery failure mechanism in proxy ordering. A revoked older session could clear the pending PKCE verifier before code exchange. The callback now exchanges the code first. A new service regression deliberately revokes the browser session during recovery. The complete six-journey local service run passed, including the original recovery journey and the new regression. See the current progress record for all release results. This mechanism has not been established as the historical CI failure cause. [Earlier passing run](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/43727055599) · [Failing merge run](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/43854953896)
 
-## Update the website
-1. Push reviewed changes to GitHub and merge to main.
-2. Open the existing Render service above; confirm branch main, plan Free and preview/ads-off settings.
-3. Use Manual Deploy → Deploy latest commit. Do not use Restart service to release new code.
-4. Wait until the selected deploy is Live and confirm its Git commit.
-5. Visit the public URL and /api/health/ready. Check discovery, navigation, map and protected routes on desktop/mobile. Free services may need time to wake after inactivity.
-6. No ChatGPT connection is needed for these dashboard steps.
-
-For real Supabase prelaunch, follow V2-SETUP.md and DATABASE.md. Apply all ten migrations through 202611140003_readiness.sql in order before that mode is deployed, resolve the recovery failure, and configure Auth/SMTP/CAPTCHA/private Storage/operator contact/retention/backups. Keep service-role credentials server-only. Real reservation launch is separate work.
+When diagnosing authentication, log only provider error categories/status and the presence of callback/verifier data. Keep codes, verifiers, passwords, tokens, and full callback URLs private.
 
 ## Documentation map
-- ../README.md — installation and modes
-- DEPLOYMENT.md and GITHUB-AND-RENDER.md — deployment
-- V2-SETUP.md — real-account setup and launch gates
-- DATABASE.md and ../supabase/migrations/ — schema, migrations, RLS
-- AUDIT-2026-11-14.md and AUDIT-FIXES.md — original audit and remediation
-- SECURITY.md, UPLOADS.md, DEMO-RESOURCES.md — security and resource limits
-- BOOKING.md — simulator lifecycle
-- ADVERTISING.md — future ad setup and consent
-- LOCAL-INTEGRATION.md — isolated integration testing
-- ROADMAP.md — remaining product work
 
-## Before losing access to a coding subscription
-Confirm you can sign in directly to GitHub and Render using your own email and recovery methods. Bookmark this handover and the public URL. Optionally use GitHub Code → Download ZIP for an extra source snapshot, or git clone for full history. Downloading is not needed to keep the site online. Keep provider recovery codes and secrets in your password manager, not this repository.
+- [Architecture](ARCHITECTURE.md) covers runtime and data boundaries.
+- [Booking](BOOKING.md) covers simulated booking, pricing, idempotency, and concurrency.
+- [Database](DATABASE.md) lists all ten migrations through `202611140003_readiness.sql`.
+- [Local integration](LOCAL-INTEGRATION.md) covers the disposable Supabase suite.
+- [Security](SECURITY.md), [uploads](UPLOADS.md), and [demo resources](DEMO-RESOURCES.md) describe limits and permissions.
+- [Roadmap](ROADMAP.md) defines portfolio completion criteria.
+- November audit and remediation reports retain historical findings and test evidence.

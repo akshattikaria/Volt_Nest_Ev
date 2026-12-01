@@ -1,30 +1,23 @@
 # VoltNest
 
-A commission-free, prelaunch peer-to-peer EV charging product for India. VoltNest connects drivers with independent charger hosts; it does not own, install, operate or certify chargers, or supply electricity.
+A full-stack EV-charging marketplace portfolio project built with Next.js, TypeScript, PostgreSQL/Supabase, and SQLite. Explore fictional charging locations, reserve a time slot, simulate payment, switch to the host role, and complete a charging session.
 
-## Release status
+The project began as a startup exploration and now serves as an engineering case study in booking correctness, database authorization, and reliable user workflows. All charging locations and transactions in the public demo are synthetic.
 
-**v2 is a prelaunch product, not a live charging launch.** The public service at https://voltnest-demo.onrender.com was verified in credential-free preview mode during the November audit. Render Free can sleep and return temporary wake-up responses. Audit fixes are prepared on a separate review branch; no live deployment is performed as part of those fixes. No Supabase, advertising, mail or payment account is created by running the code.
+## Explore the project
 
-Three explicit runtimes share the existing Next.js application:
+- The interactive walkthrough lives at `/how-it-works`.
+- Driver and host personas are available at `/login` in demo mode. Each browser receives an isolated workspace.
+- Administrator tools are available in private local development. The public demo supports driver and host roles.
+- The existing Render address is https://voltnest-demo.onrender.com. The portfolio deployment configuration is prepared. Check the release status in [verification](docs/PROGRESS.md) before treating that address as the updated demo.
 
-| APP_MODE   | What works                                                                                                                                                             | Persistence                                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `preview`  | Finished public prelaunch site, maps, search UI, original guides, FAQ, terms and privacy. Account/lead forms clearly remain closed.                                    | No user data is accepted. No fictional chargers are presented as real.                                    |
-| `demo`     | Fictional driver/host booking simulator: holds, deposits, balance, check-in, sessions, receipts, cancellation/refund and local admin moderation.                       | Server SQLite isolated per signed browser workspace. Development/test data only.                          |
-| `supabase` | Real accounts, recovery, host applications, private photos, weekly schedules, review feedback, saved chargers, privacy requests, protected admin and durable waitlist. | Supabase PostgreSQL/Auth/Storage after configuration and all migrations. Real reservations remain closed. |
+![Fictional charger discovery with city, vehicle, and connector filters](docs/screenshots/discovery.png)
 
-Missing configuration never silently changes production into demo mode. A production server requires APP_MODE explicitly. Development without an env file defaults to the existing simulator.
+![A simulated booking with payment and session information](docs/screenshots/booking.png)
 
-## Business model
+## Run locally
 
-VoltNest charges **zero booking commission**. When reservations eventually launch, drivers will pay charging hosts directly. This release collects no real charging payments or deposits and makes no external-payment verification claim. The simulator retains its explicitly fictional deposit/balance journey with a 0% commission default; historical snapshots are not rewritten.
-
-Optional Google AdSense banners are prepared on substantive home/guide content only. Ads are off by default and require valid configuration, a privacy contact, publisher approval, and configured Google consent handling. Advertising is not guaranteed income. No banners are placed in accounts, forms, admin, maps, booking or demo screens.
-
-## Run without external accounts
-
-Requires Node 24 (24.19.0 used for verification) and npm. No paid infrastructure is needed.
+Use Node 24 and npm. The CI and Render configurations pin Node 24.19.0. Demo mode runs with local SQLite and requires no provider account.
 
 ```bash
 npm ci
@@ -32,61 +25,89 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. The example selects `APP_MODE=preview`. To use the full fictional simulator, change it to `APP_MODE=demo` and restart. Driver/host roles are available at `/login`; administrator personas are available only in private non-production development. One person can switch roles within their isolated demo workspace.
+Open http://localhost:3000. The environment example selects `APP_MODE=demo`. Keep the browser open while switching personas so both roles share the same simulated bookings.
+
+### Five-minute walkthrough
+
+1. Open `/login` and choose **Continue as driver**.
+2. Open **The Green Courtyard** in Mumbai, choose tomorrow's **06:00 – 08:00** slot, and reserve it.
+3. Accept the simulation terms, pay the simulated deposit, then pay the remaining balance. Keep the six-digit booking code.
+4. Use **Switch demo role to continue the journey** on the booking page and choose **Continue as host**. The same booking opens in the host role.
+5. Enter the booking code, simulate arrival, start the charging session, and complete it.
+6. Open the transaction receipt. Try a second booking to explore failed payments, retries, cancellation, and refunds.
+
+The walkthrough uses generated demo records and simulated payment events. Schedules use Asia/Kolkata and prices use integer paise. Demo workspaces expire and can be reset by host restarts.
+
+### Production build
 
 ```bash
-APP_MODE=preview npm run build
-APP_MODE=preview npm start
+APP_MODE=demo npm run build
+APP_MODE=demo PUBLIC_DEMO=true APP_ORIGIN=http://localhost:3000 \
+  SESSION_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')" \
+  npm start
 ```
 
-A production-built simulator additionally requires a random `SESSION_SECRET`; it always disables public administrator impersonation. SQLite files are not durable production storage.
+Production demo sessions require `SESSION_SECRET`. Set a stable generated value through the hosting provider's secret settings for a deployment. The Render configuration generates one automatically. The server binds to `0.0.0.0` and uses the platform's assigned port. See [deployment](docs/DEPLOYMENT.md).
 
-Demo workspaces have bounded allocation, storage and lifetimes. See [simulator resource limits](docs/DEMO-RESOURCES.md); use a fresh temporary `DEMO_DATA_DIR` for repeated automated browser runs so old test workspaces do not consume the active budget.
+## Features and runtime modes
 
-## Product workflows
+| Mode       | Purpose                                                                                                                         | Storage and authentication                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `demo`     | Portfolio booking simulator with discovery, role switching, holds, simulated deposits/balances, check-in, receipts, and refunds | SQLite per signed browser workspace with bounded storage and lifetime |
+| `preview`  | Read-only presentation and content without accepting account or lead submissions                                                | Credential-free                                                       |
+| `supabase` | Account and host-application backend with private photos, reviews, publication controls, notifications, and privacy workflows   | Supabase Auth, PostgreSQL RLS/RPCs, and private Storage               |
 
-- Driver: register/confirm email, sign in, recover/reset password, update interests, filter/bookmark discovery, save approved chargers, export account information, withdraw waitlist consent and request deletion.
-- Host: save an incomplete application, add sanitized private photos, choose approximate location and weekly IST schedules, submit, read review reasons, revise/resubmit, and track approval.
-- Admin: use an operator-provisioned account, enroll/verify TOTP at `/account/security`, search the review queue, request changes/approve/reject with reasons, and process privacy requests. Approval concerns listing content, not electrical safety certification.
-- Production prelaunch rejects booking, payment and charging-session writes at both HTTP and database boundaries. The original simulator is intentionally separate.
+Production requires an explicit mode. In Supabase mode, charging reservations and payment/session mutations are closed through both HTTP and database checks. The account and application flows have a dedicated local integration suite using actual Auth, PostgreSQL, Storage, and captured email. See [integration testing](docs/LOCAL-INTEGRATION.md) and [database setup](docs/DATABASE.md).
 
-## Tests
+## Architecture
+
+```mermaid
+flowchart TD
+  Browser[Browser and role-based UI] --> App[Next.js App Router and API]
+  App --> Context[Verified runtime and session context]
+  Context --> Demo[Demo booking engine]
+  Demo --> SQLite[(Browser-isolated SQLite)]
+  Demo --> Gateway[Signed simulated payment events]
+  Context --> Auth[Supabase Auth]
+  Context --> RPC[PostgreSQL RLS and RPCs]
+  Context --> Storage[Private image storage]
+  RPC --> DB[(PostgreSQL)]
+```
+
+React, Tailwind, and Radix components provide the interface. Leaflet uses OpenStreetMap tiles for location browsing. Zod validates application inputs. Server-only modules handle sessions, image processing, privileged operations, and simulated payment signatures. The [architecture notes](docs/ARCHITECTURE.md) describe the data boundaries.
+
+## Engineering decisions
+
+- **Booking correctness lives in storage.** SQLite transactions and overlap triggers protect concurrent reservations. PostgreSQL uses row locking and interval exclusion constraints in its booking schema. Adjacent slots can coexist. [Booking contract](docs/BOOKING.md)
+- **Payment retries preserve the original result.** Signed simulated events bind the amount, booking, stage, and idempotency key. Recorded financial snapshots retain their original prices and cancellation rules. [Booking contract](docs/BOOKING.md)
+- **Authorization reaches the database.** Supabase policies and RPCs enforce ownership and administrator MFA. Reviews compare the exact submitted version before applying an outcome. [Security](docs/SECURITY.md)
+- **Uploads receive capacity before processing.** Account/global byte, object, rate, and concurrency budgets are reserved before expensive body reading or image decoding. Photos are sanitized and access-controlled. [Uploads](docs/UPLOADS.md)
+- **A small monolith keeps the project reproducible.** One Next.js app supports the public simulator and the separately configured backend showcase. Unit, SQL, and browser suites exercise these boundaries independently.
+
+## Verify changes
 
 ```bash
 npm run typecheck
 npm run lint
 npm test
-APP_MODE=preview npm run build
-npx playwright install --with-deps chromium
+APP_MODE=demo npm run build
+npx playwright install --with-deps chromium --only-shell
 npm run test:e2e
 npm run test:prelaunch
 npm run test:db
+npm run test:integration
 ```
 
-Run browser suites sequentially; Next development uses a project lock. Database tests use a disposable local Docker PostgreSQL instance, never a hosted URL. They verify the original migration behavior, then apply v2 and test the upgraded policies and workflows. See [verification and remaining gates](docs/PROGRESS.md).
+Release verification passed 211 unit tests, 463 PostgreSQL assertions, 40 distinct desktop/mobile demo and preview browser cases, and six actual Supabase service journeys. Detailed run boundaries and deployment status are recorded in [PROGRESS.md](docs/PROGRESS.md).
 
-## Configure real prelaunch later
+Run browser suites sequentially because Next.js development uses a project lock. Database and Supabase integration suites require local Docker. Use a fresh `DEMO_DATA_DIR` for repeated simulator runs to keep within workspace limits. Installed Chromium can be selected with `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium`. Results and outstanding verification are recorded in [PROGRESS.md](docs/PROGRESS.md).
 
-See [setup and launch gates](docs/V2-SETUP.md), [database instructions](docs/DATABASE.md), [advertising](docs/ADVERTISING.md), and [deployment](docs/DEPLOYMENT.md). Real email delivery, CAPTCHA, Supabase Storage HTTP behavior and AdSense approval cannot be certified without configuring those services. Do not activate public signup merely because a build passes.
+## Scope and evidence
 
-`.env.example` contains placeholders only. Never commit `.env.local`, service keys, database files or session cookies. Ordinary user operations use RLS; the limited server-only privileged client is used for validated lead submissions and sanitized image storage.
+The portfolio demonstrates synthetic booking and payment flows plus a separately configured account/application backend. Hosted email delivery, CAPTCHA configuration, and hosted storage require provider-specific validation. The demo uses temporary server storage. Store fictional information while exploring it.
 
-## Stack and maintenance
+The original security audit and its remediation are retained as historical engineering evidence. The current handover and progress record describe this release. [Audit](docs/AUDIT-2026-11-14.md) · [Remediation](docs/AUDIT-FIXES.md) · [Handover](docs/HANDOVER.md)
 
-Next.js App Router, TypeScript, React, Tailwind, Radix/shadcn-style primitives, Supabase, Leaflet/OpenStreetMap tiles, Zod, Vitest and Playwright. Prices use integer paise; schedules use Asia/Kolkata. Dependencies are locked in `package-lock.json`.
+## Resume description
 
-No production deployment, paid service, live gateway, payout, advertiser portal, charger hardware integration or background marketing email system is introduced by this release. The weekly maintenance checklist is in [operations](docs/V2-SETUP.md).
-
-## Account notifications and service integration tests
-
-Signed-in Supabase users have a private `/notifications` inbox and unread bell. Application submissions and privacy requests notify administrators; review outcomes notify the owner. Administrative inbox data requires MFA. Read controls, cursor pagination and event deduplication are enforced by the database. See [notification behavior and privacy](docs/NOTIFICATIONS.md).
-
-`npm run test:integration` starts an isolated, disposable local Supabase project with real Auth, PostgreSQL, Storage and Mailpit email capture, then runs browser/API journeys. It requires Docker, Playwright Chromium and enough disk for the full service images. It never uses a hosted project or real email recipients. The CI workflow runs this suite separately from the fast unit/database checks. See [local integration instructions](docs/LOCAL-INTEGRATION.md).
-
-Notification email templates are prepared but no notification sender is active. Authentication email tests use local capture only. No real reservation, payment or advertising activation is introduced by this sprint.
-
-Administrative application, privacy and waitlist queues have independent pagination and filters. Reviews retain the applied view, and account history shows the operator's recorded privacy outcome. Search links recover from stale page numbers; confirmation errors appear inside their dialog; keyboard users can skip repeated navigation and dismiss the mobile menu. See [workflow reliability](docs/RELIABILITY.md).
-
-Hosts can pause a published listing; MFA-authorized administrators can independently suspend and reinstate it with a recorded reason. Editing and approval retain those decisions. Versioned actions prevent stale changes, and hidden listings leave public discovery, detail pages, saved-list details and new photo signing. See [listing publication and privacy limits](docs/PUBLICATION.md).
-
-The [November audit](docs/AUDIT-2026-11-14.md) records the original findings. The [fix report](docs/AUDIT-FIXES.md) tracks remediation and executed checks. New Supabase releases require all ten migrations in [DATABASE.md](docs/DATABASE.md); readiness rejects an older schema. Photo uploads are budgeted, reviews require the exact submitted version, and sensitive links load a fresh browser document before showing forms.
+Built an EV-charging marketplace prototype with Next.js, TypeScript, Supabase/PostgreSQL, and SQLite, implementing concurrency-safe booking simulation, idempotent payment events, role-based workflows, MFA-protected administration, and automated security and browser testing.

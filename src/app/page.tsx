@@ -6,8 +6,8 @@ import { GuideCards } from '@/components/guides';
 import { publicMetadata } from '@/lib/site-metadata';
 export function generateMetadata() {
   return publicMetadata(
-    'Good energy. Shared.',
-    'A commission-free EV charging network being prepared for India. Learn about charging and independent hosting.',
+    'EV charging marketplace demo',
+    'An EV charging marketplace portfolio project with fictional chargers, simulated bookings, and driver and host workflows.',
     '/',
   );
 }

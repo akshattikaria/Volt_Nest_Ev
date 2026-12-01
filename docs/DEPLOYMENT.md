@@ -1,21 +1,36 @@
-# Deployment
+# Deploy the portfolio demo
 
-The original demo was deployed on Render Free at https://voltnest-demo.onrender.com on 19 October 2026. The November audit verified that this URL now serves the credential-free v2 preview. Audit fixes are developed separately and do not change the live service. Recheck reachability for each release; Free-tier wake-up responses are expected after inactivity.
+`render.yaml` prepares one Render Free Node service running the interactive portfolio simulator. It uses `APP_MODE=demo`, `PUBLIC_DEMO=true`, ads disabled, and a generated `SESSION_SECRET`. Driver and host personas share each visitor's isolated browser workspace. Administrator personas require private non-production development.
 
-## Preserve the live service
+The existing service address is https://voltnest-demo.onrender.com. The last recorded deployment was verified in preview mode on 16 November 2026. A configuration change or successful local build provides preparation evidence. Record the portfolio deployment's actual commit and public checks after deploying it.
 
-Publish v2 on a separate branch/PR. Render Blueprint Auto Sync can apply a changed render.yaml even when service automatic deploys are off. Do not merge/sync the new configuration until intentionally replacing the demo. The updated render.yaml prepares one Free Node web service in credential-free preview mode; it creates no database, disk or paid add-on.
+## Release procedure
 
-## Replace the demo later
+1. Run the application checks and inspect the release diff. Use [PROGRESS.md](PROGRESS.md) for the current results.
+2. Push and review the release branch. Confirm the selected Render branch and source commit.
+3. Review the Blueprint configuration. Keep the existing Free service and the generated session secret. Blueprint Auto Sync can apply configuration changes independently of service automatic deployment.
+4. Use **Manual Deploy → Deploy latest commit** when the release source and environment are selected.
+5. Wait for the selected deployment to become live and record its actual commit.
+6. Request `/api/health/ready` and verify `status=ready`, `mode=demo`, and `reservationsEnabled=false`. The last field describes real charging reservations. Simulator booking actions run separately.
+7. Complete the driver-to-host walkthrough on desktop and mobile. Check role switching, payment replay, receipts, protected administrator routes, and cross-origin rejection.
 
-1. Complete checks and inspect the release branch. Merge deliberately when ready, or choose the reviewed release branch in Render.
-2. In the Blueprint review, verify one Free web service and no paid resources. Apply only when ready. The proposed configuration uses `APP_MODE=preview`, with ads off. The start script derives APP_ORIGIN from Render's actual external HTTPS URL and binds `0.0.0.0:$PORT`.
-3. Wait for a terminal live deploy and verify the actual returned URL. Health path is `/api/health/ready`. Product preview should return closed signup/waitlist states, no fictitious public listings and no ad-network requests.
-4. Later configure Supabase and the setup gates in [V2-SETUP.md](V2-SETUP.md); change APP_MODE deliberately to supabase and redeploy. Reservations remain closed at API and DB boundaries.
-5. Keep service auto-deploy off if you want deliberate releases; also review Blueprint Auto Sync separately. Never expose a deploy-hook URL.
+The start script derives `APP_ORIGIN` from Render's assigned HTTPS URL and binds to `0.0.0.0:$PORT`. Preserve that origin check when using another reverse proxy. Configure the exact browser-facing origin if the platform does not provide it.
 
-For local production verification: `APP_MODE=preview npm run build` then `APP_MODE=preview npm start`. For simulator verification choose APP_MODE=demo and a random SESSION_SECRET; public admin impersonation remains disabled.
+## Local production smoke
 
-For Supabase upgrades, apply all migrations through `202611140003_readiness.sql` before deploying this code. The health endpoint calls a bounded schema compatibility RPC; an old or incomplete schema returns 503. Preview mode continues to work without credentials. Do not roll back to a client that omits review versions after upgrading the review contract. Keep the previous source available for investigation, but review database compatibility before any rollback.
+```bash
+APP_MODE=demo npm run build
+APP_MODE=demo PUBLIC_DEMO=true APP_ORIGIN=http://localhost:3000 \
+  SESSION_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')" \
+  npm start
+```
 
-No paid infrastructure is required to test code. Free Render may sleep; Supabase free project inactivity/quotas and email provider limits must be checked when activated. No uninterrupted-availability promise is made. Use encrypted backups and test restore before storing meaningful real data.
+For persistent deployment settings, let the provider generate and retain the signing secret. Replacing it retires existing browser sessions.
+
+## Storage and hosting behavior
+
+Demo SQLite files are temporary. Restarts, redeploys, host spin-down, and workspace expiry can reset visitor data. Resource limits cap active workspaces and storage. Free hosting can sleep and has compute, build, and traffic quotas. Visitors should use fictional information while exploring the demo. [Demo resources](DEMO-RESOURCES.md)
+
+## Separate backend configuration
+
+`APP_MODE=supabase` requires provider configuration and all ten migrations through `202611140003_readiness.sql`. Its readiness RPC rejects an incomplete schema. Charging reservation and payment/session writes are closed in that mode. The local integration suite verifies the actual service interfaces. Hosted email, CAPTCHA, and provider operation need their own checks. [Database](DATABASE.md) · [Local integration](LOCAL-INTEGRATION.md)

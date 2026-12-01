@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync } from 'node:fs';
 if (
   process.env.VOLTNEST_INTEGRATION_LOCAL !== 'true' ||
   process.env.NEXT_PUBLIC_SUPABASE_URL !== 'http://127.0.0.1:54331'
@@ -19,7 +20,12 @@ export default defineConfig({
     actionTimeout: 20000,
     trace: 'off',
     screenshot: 'only-on-failure',
-    launchOptions: { args: ['--no-sandbox'] },
+    launchOptions: {
+      executablePath:
+        process.env.PLAYWRIGHT_CHROMIUM_PATH ||
+        (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+      args: ['--no-sandbox'],
+    },
   },
   webServer: {
     command: 'npm run dev -- --port 3003',

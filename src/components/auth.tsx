@@ -21,7 +21,11 @@ export function AuthForm({
   const router = useRouter(),
     params = useSearchParams();
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
+    [error, setError] = useState(
+      mode === 'supabase' && params.get('error') === 'confirmation'
+        ? 'This account link could not be verified. Request a new link using this browser.'
+        : '',
+    ),
     [message, setMessage] = useState(''),
     [captchaToken, setCaptchaToken] = useState(''),
     [captchaAttempt, setCaptchaAttempt] = useState(0);
@@ -52,11 +56,12 @@ export function AuthForm({
           <span className="text-teal-700">Better together.</span>
         </h1>
         <p className="max-w-sm text-sm leading-7 text-stone-500">
-          A charging space when you need one. A little extra income when you have one to share.
+          Explore charger discovery, booking simulation, and host workflows in this portfolio
+          project.
         </p>
         <div className="mt-8 inline-flex items-center gap-2 text-xs text-teal-800">
           <Leaf size={16} />
-          Built for India, one neighbourhood at a time.
+          An EV-charging marketplace engineering project.
         </div>
       </div>
       <section className="panel p-7">
@@ -74,17 +79,19 @@ export function AuthForm({
         <p className="my-4 text-xs leading-6 text-stone-500">
           {mode === 'demo'
             ? 'Choose a role to explore. Your demo workspace is private to this browser. Switch roles to manage the same bookings. No email or password needed.'
-            : 'One account lets you drive and host. Admin access is granted separately by an operator.'}
+            : mode === 'preview'
+              ? 'This preview presents the project without collecting account information.'
+              : 'One account lets you drive and host. Admin access is granted separately by an operator.'}
         </p>
         {mode === 'preview' ? (
           <div className="space-y-4 rounded-xl bg-teal-50 p-5">
-            <h3 className="font-semibold text-teal-900">Accounts open soon.</h3>
+            <h3 className="font-semibold text-teal-900">Accounts are disabled in this preview.</h3>
             <p className="text-sm leading-6 muted">
-              We’re preparing VoltNest for drivers and charger hosts. Registration will open when
-              our prelaunch service is ready.
+              Use the interactive demo to explore fictional driver and host workflows. This preview
+              accepts no registrations.
             </p>
             <Link href="/how-it-works" className="text-sm text-teal-800 underline">
-              See how VoltNest will work
+              Read the demo walkthrough
             </Link>
           </div>
         ) : mode === 'demo' ? (

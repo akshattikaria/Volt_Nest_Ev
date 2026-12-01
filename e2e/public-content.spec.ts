@@ -40,7 +40,7 @@ test('original guides and commission-free explanations work without advertising'
     .toBe(true);
   await page.goto('/how-it-works');
   await expect(
-    page.getByRole('heading', { name: 'No booking commission. Clearer connections.' }),
+    page.getByRole('heading', { name: 'Follow the booking through to its receipt.' }),
   ).toBeVisible();
   await expect(page.getByText(/₹0 platform commission/)).toBeVisible();
   expect(adRequests).toEqual([]);

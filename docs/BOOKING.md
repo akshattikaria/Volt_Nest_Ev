@@ -1,5 +1,7 @@
 # Booking and payment contract
 
+> Portfolio context. The current public demonstration uses `APP_MODE=demo`, synthetic chargers, and simulated money. The booking state machine below is its engineering contract. References to production prelaunch describe the separate Supabase runtime, where charging reservation and payment mutations are closed.
+
 ## Product model and release boundary
 
 VoltNest v2 is a **production prelaunch** product. Real reservations, charging payments and charging-session mutations remain disabled at both HTTP and database boundaries. Future drivers will pay hosts directly, and VoltNest will take no booking commission. This release collects no real charging payment or deposit and does not verify that an external payment occurred.

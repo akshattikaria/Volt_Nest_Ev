@@ -1,8 +1,10 @@
 # Security boundaries
 
+> Portfolio context. Public driver and host personas operate inside isolated synthetic demo workspaces. Administrator simulation requires private development. The Supabase controls below describe the separate account/application backend. Current release evidence lives in [PROGRESS.md](PROGRESS.md).
+
 ## Identity and authorization
 
-Supabase sessions are validated server-side with auth.getUser and refreshed in the proxy. Authentication cookies are HTTP-only, SameSite and secure in production. Users cannot grant themselves admin through profile or registration metadata. Administrative SQL/RLS operations require both an operator-provisioned admin flag and AAL2. Private pages and APIs are excluded from indexing and shared caching.
+Supabase sessions are validated server-side with auth.getUser and refreshed in the proxy. The authentication callback exchanges its PKCE code first, preserving the pending verifier when an older browser session has been revoked. Authentication cookies are HTTP-only, SameSite and secure in production. Users cannot grant themselves admin through profile or registration metadata. Administrative SQL/RLS operations require both an operator-provisioned admin flag and AAL2. Private pages and APIs are excluded from indexing and shared caching.
 
 The fictional demo has signed, HTTP-only workspace cookies; these never authorize Supabase access. Production-built demos deny admin impersonation. Preview has no identity or data-write fallback. Production mode must be explicitly configured.
 

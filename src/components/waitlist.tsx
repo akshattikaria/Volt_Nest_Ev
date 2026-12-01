@@ -28,22 +28,23 @@ export function WaitlistForm({
           <span className="text-teal-700">next good thing.</span>
         </h1>
         <p className="text-sm leading-7 muted">
-          We’re bringing neighbourhood charging a little closer. Join our prelaunch list as a
-          driver, a host, or both.
+          Explore the marketplace interest form as a driver, a host, or both. Use fictional details
+          when trying the portfolio demo.
         </p>
         <div className="mt-8 rounded-2xl bg-[#eaf0df] p-5 text-xs leading-6 text-teal-900">
           <Leaf size={22} className="mb-3" />
           {mode === 'demo'
             ? 'This is a fictional demonstration. Submissions are isolated test data and no launch emails are sent.'
-            : 'VoltNest is preparing a commission-free charging community. Joining creates no booking or financial obligation; charging fees will be paid directly to hosts when reservations launch.'}
+            : 'This portfolio project demonstrates consent, validation and account privacy controls. Submissions create no charging reservation.'}
         </div>
       </div>
       <section className="panel p-7">
         {!canSubmit || mode === 'preview' ? (
           <div className="space-y-4 py-8">
-            <h2 className="text-2xl font-semibold">The waitlist opens soon.</h2>
+            <h2 className="text-2xl font-semibold">Interest form unavailable in this preview.</h2>
             <p className="text-sm leading-7 muted">
-              We’re preparing our launch list. Please check back soon to register your interest.
+              This read-only preview keeps submissions closed. Explore the charging guides or try
+              the interactive demo in a development workspace.
             </p>
             <Link href="/guides" className="text-sm text-teal-800 underline">
               Explore our charging guides
@@ -142,9 +143,11 @@ export function WaitlistForm({
               </label>
             </div>
             <label className="flex items-start gap-3 text-[11px] font-normal leading-6 text-stone-500">
-              <input type="checkbox" name="consent" required className="mt-1 shrink-0" />I consent
-              to VoltNest storing these details and contacting me about launch and relevant
-              research. I can request removal. Read our privacy information below.
+              <input type="checkbox" name="consent" required className="mt-1 shrink-0" />
+              {mode === 'demo'
+                ? 'I understand that fictional details entered here are stored in my temporary demo workspace.'
+                : 'I consent to storing these details for this interest-form demonstration. I can request removal through verified account privacy controls.'}{' '}
+              Read our privacy information below.
             </label>
             {mode === 'supabase' && <Captcha key={attempt} onToken={setCaptchaToken} />}
             <Button className="w-full" disabled={m.busy}>
