@@ -114,10 +114,6 @@ The portfolio demonstrates synthetic booking and payment flows plus a separately
 
 The original security audit and its remediation are retained as historical engineering evidence. The current handover and progress record describe this release. [Audit](docs/AUDIT-2026-11-14.md) · [Remediation](docs/AUDIT-FIXES.md) · [Handover](docs/HANDOVER.md)
 
-## Resume description
-
-Built an EV-charging marketplace prototype with Next.js, TypeScript, Supabase/PostgreSQL, and SQLite, implementing concurrency-safe booking simulation, idempotent payment events, role-based workflows, MFA-protected administration, and automated security and browser testing.
-
 ## License
 
 [All rights reserved](LICENSE). You are welcome to read the code and try the demo. Please ask before copying, reusing or selling any of it.
