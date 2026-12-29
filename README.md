@@ -117,3 +117,7 @@ The original security audit and its remediation are retained as historical engin
 ## Resume description
 
 Built an EV-charging marketplace prototype with Next.js, TypeScript, Supabase/PostgreSQL, and SQLite, implementing concurrency-safe booking simulation, idempotent payment events, role-based workflows, MFA-protected administration, and automated security and browser testing.
+
+## License
+
+[All rights reserved](LICENSE). You are welcome to read the code and try the demo. Please ask before copying, reusing or selling any of it.
