@@ -104,7 +104,7 @@ npm run test:db
 npm run test:integration
 ```
 
-The latest run passed 213 unit tests, 463 PostgreSQL assertions, and 40 desktop/mobile browser cases. Six further journeys run against a real local Supabase stack in GitHub Actions. [PROGRESS.md](docs/PROGRESS.md) records what was run, where, and what was not.
+The latest run passed 213 unit tests, 463 PostgreSQL assertions, and 42 desktop/mobile browser cases. Six further journeys run against a real local Supabase stack in GitHub Actions. [PROGRESS.md](docs/PROGRESS.md) records what was run, where, and what was not.
 
 Run browser suites sequentially because Next.js development uses a project lock. Database and Supabase integration suites require local Docker. Use a fresh `DEMO_DATA_DIR` for repeated simulator runs to keep within workspace limits. Installed Chromium can be selected with `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium`.
 
