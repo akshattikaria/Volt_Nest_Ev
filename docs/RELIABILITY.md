@@ -1,6 +1,6 @@
 # Workflow recovery and keyboard navigation
 
-This coding sprint addresses concrete obstacles in the prelaunch product. It does not deploy the branch, activate providers, enable advertisements or open real charging reservations.
+How the interface recovers from failed requests, stale URLs and rejected actions, and how it works from the keyboard.
 
 ## Administrative work
 
@@ -22,4 +22,4 @@ The first keyboard link skips repeated navigation and focuses the main content. 
 
 ## Regression coverage
 
-The fast unit suite validates queue query boundaries; disposable SQL tests exercise actual role/MFA access and more than one page of data in each queue. Playwright covers stale discovery/history URLs, filter reset, dialog failure/retry and keyboard navigation on desktop/mobile. The real local Supabase suite covers server-backed search recovery and independent admin queues with genuine administrator MFA. These tests run in GitHub Actions without requiring a founder's laptop to run Docker. Current executed results are recorded in [PROGRESS.md](PROGRESS.md).
+The fast unit suite validates queue query boundaries; disposable SQL tests exercise actual role/MFA access and more than one page of data in each queue. Playwright covers stale discovery/history URLs, filter reset, dialog failure/retry and keyboard navigation on desktop/mobile. The real local Supabase suite covers server-backed search recovery and independent admin queues with genuine administrator MFA. These tests run in GitHub Actions so Docker is not needed on a development laptop. Current executed results are recorded in [PROGRESS.md](PROGRESS.md).

@@ -1,6 +1,6 @@
 # Portfolio release and verification
 
-Updated 1 December 2026. The current objective is a reproducible engineering portfolio with an interactive synthetic demo, clear documentation, and verified account/application workflows.
+Updated 30 December 2026. The current objective is a reproducible engineering portfolio with an interactive synthetic demo, clear documentation, and verified account/application workflows.
 
 ## Implemented foundation
 
@@ -11,13 +11,36 @@ Updated 1 December 2026. The current objective is a reproducible engineering por
 - SQL migrations and tests preserve historical booking/ledger values and exercise concurrent admission.
 - The portfolio release adds visible project framing, a driver-to-host walkthrough, screenshots, an architecture overview, and an interactive demo deployment configuration.
 
-## Verification before portfolio edits
+## Checks on 30 December 2026
 
-Environment setup against main commit `0d196c951a5bb632692861b6551505b1ab160496` passed the production preview build, TypeScript, ESLint, 202 unit tests, the disposable PostgreSQL suite, 24 simulator browser cases, and 16 preview browser cases. The SQL suite's recorded total for that source is 463 assertions. The local Supabase attempt stopped during service startup when proxy-routed Auth/Storage health checks returned HTTP 403.
+Run on macOS with Node 24.19.0, against the source in the pull request that updated this file.
 
-The earlier PR #3 service integration run passed five journeys. The subsequent merge run failed password recovery twice and skipped four dependent journeys. Those historical results describe different runs and must be considered separately. [Passing PR run](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/43727055599) · [Failing merge run](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/43854953896)
+| Check                                | Result                                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| TypeScript, ESLint, demo build       | Passed                                                                                                   |
+| Vitest                               | 213 passed in 21 files                                                                                   |
+| PostgreSQL suite                     | 463 assertions passed on a disposable local PostgreSQL 17, using the same SQL files as `npm run test:db` |
+| Simulator browser suite              | 24 passed (desktop and mobile)                                                                           |
+| Read-only preview browser suite      | 16 passed (desktop and mobile)                                                                           |
+| Full journey on the production build | Passed on desktop and mobile, with no page errors, failed requests or sideways scrolling                 |
+| Full journey on the live site        | Passed on desktop and mobile, on the deployed version described below                                    |
+| `npm audit`                          | 0 known vulnerabilities after updating dependencies                                                      |
+| Supabase integration suite           | Not run on this machine because it needs Docker. GitHub Actions runs it on every pull request            |
 
-## Portfolio release checks
+The full journey is: reserve as a driver, pay the deposit and balance, switch to host, check in with the code, start and complete the session, and open the receipt.
+
+### What changed
+
+- Next.js moved from 16.4.2 to 16.5.3, and other packages were updated within their existing ranges. The audit had listed advisories in Next.js, Vite, cross-spawn, semver and minimatch. The old minimatch override was removed because the patched version is now selected normally.
+- The empty "Host session controls" panel no longer appears on finished bookings, and the activity trail uses plain wording in place of internal state names.
+- The `/waitlist` page is presented as a form-handling demo with fictional sample details. The validation, consent and rate-limit code behind it is unchanged.
+- Documentation no longer describes the project as a product preparing to launch.
+
+## Deployment
+
+The live site runs commit `319e2099474aa102d60b17c84157bff2ff34ab61`, deployed on 1 December 2026. This comes from the repository's GitHub deployment record, which Render marked successful. On 30 December the site's readiness endpoint returned `status=ready` and `mode=demo`. The changes listed above are not live until they are merged and deployed.
+
+## Earlier results: 1 December 2026
 
 | Check                                     | Current source result                                                                                                                                              |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -38,9 +61,11 @@ The original account/recovery journey and the new revoked-session regression bot
 
 The cloud integration run used the standard `npm run test:integration` command with documented writable caches, installed Chromium, and `VOLTNEST_LOCAL_HEALTH_CHECKS=1`. The opt-in flag corrected proxy-routed container loopback probes. Outbound traffic used the configured proxy and TLS verification. [Cloud execution](LOCAL-INTEGRATION.md#managed-cloud-execution)
 
-## Deployment evidence
+## Before the portfolio release
 
-The last recorded Render deployment was verified on 16 November 2026 in read-only preview mode at commit `0d9b836dc5ae30a380b90b449d546ecab0367c41`. The current release prepares demo mode, public driver/host access, and a generated session secret. Public deployment of the portfolio release is pending verification.
+Environment setup against main commit `0d196c951a5bb632692861b6551505b1ab160496` passed the production preview build, TypeScript, ESLint, 202 unit tests, the disposable PostgreSQL suite, 24 simulator browser cases, and 16 preview browser cases. The SQL suite's recorded total for that source is 463 assertions. The local Supabase attempt stopped during service startup when proxy-routed Auth/Storage health checks returned HTTP 403.
+
+The earlier PR #3 service integration run passed five journeys. The subsequent merge run failed password recovery twice and skipped four dependent journeys. Those historical results describe different runs and must be considered separately. [Passing PR run](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/43727055599) · [Failing merge run](https://github.com/akshattikaria/Volt_Nest_Ev/actions/runs/43854953896)
 
 ## Historical engineering evidence
 

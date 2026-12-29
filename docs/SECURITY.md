@@ -22,7 +22,7 @@ Residential public coordinates are approximate. Do not collect private entry cod
 
 ## Charging and history
 
-Production prelaunch rejects all booking/payment/session mutation paths. Future charging fees are paid directly to hosts; this release collects no real money and does not verify external payments. The isolated simulator retains backend-authoritative holds, idempotent payment simulations and an audit ledger. Historical financial snapshots remain unchanged; zero commission applies prospectively.
+The Supabase runtime rejects all booking/payment/session mutation paths. The project handles no real money. The isolated simulator retains backend-authoritative holds, idempotent payment simulations and an audit ledger. Historical financial snapshots remain unchanged; zero commission applies prospectively.
 
 ## Browser and advertising
 
