@@ -38,11 +38,15 @@ The full journey is: reserve as a driver, pay the deposit and balance, switch to
 
 ## Deployment
 
-The live site runs commit `af3f5138b9ee66d3ea23e34adca0f66ea21a39bb`, deployed on 30 December 2026 (India time) and confirmed in Render. All three GitHub Actions jobs passed on the merged source, including six Supabase journeys.
+The live site runs application commit `6418c75a9de499b4aca6d8305e786bb152d69681`, deployed on 30 December 2026 and confirmed in Render. Later commits that change only documentation do not need a deploy. All three GitHub Actions jobs, including six Supabase journeys, passed on the merged source.
 
-On the live site, the full journey passed on mobile and the public-demo verifier passed. The desktop journey passed in two of four runs. In the others, a click on **Continue as driver** in the first fraction of a second after the login page appeared was lost, because the button was visible before it could respond. Waiting two seconds before clicking worked every time.
+Checked on the live site after that deploy:
 
-The fix keeps the login buttons disabled until they can respond. A regression test with slowed scripts fails on the earlier code and passes with the fix, on desktop and mobile. The fix is not live until the pull request that added this paragraph is merged and deployed.
+- The full journey passed twice on desktop and twice on mobile, with no page errors, failed requests or sideways scrolling.
+- The public-demo verifier passed, including the administrator restrictions.
+- Clicking **Continue as driver** the moment it appears worked in 6 of 6 tries.
+
+The last check covers a bug found on the previous deploy, `af3f513`. The button was visible before it could respond, so a very early click was lost. The login buttons now stay disabled until they can respond, and a browser test with slowed scripts covers it.
 
 ## Earlier results: 1 December 2026
 

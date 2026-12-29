@@ -10,6 +10,7 @@ Repository: https://github.com/akshattikaria/Volt_Nest_Ev. Live demo: https://vo
 | 16 November 2026 | `0d9b836` | Discovery navigation fix (PR 3)                               |
 | 1 December 2026  | `319e209` | Portfolio release with the interactive driver-to-host demo    |
 | 30 December 2026 | `af3f513` | Demo recording, wording cleanup and dependency updates (PR 4) |
+| 30 December 2026 | `6418c75` | Fix for lost early clicks on the demo login page (PR 5)       |
 
 Dates and commits come from the repository's GitHub deployment records. Deployment steps are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
