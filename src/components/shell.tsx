@@ -185,7 +185,7 @@ export function Shell({
             ...(mode === 'supabase' && user ? [['Notifications', '/notifications']] : []),
             [mode === 'demo' ? 'Admin demo' : 'Administration', '/admin'],
             ['How it works', '/how-it-works'],
-            ['Join the waitlist', '/waitlist'],
+            ['Interest form demo', '/waitlist'],
             [
               user ? (mode === 'demo' ? 'Switch demo account' : 'Account settings') : 'Sign in',
               user && mode !== 'demo' ? '/account' : '/login',
@@ -235,7 +235,7 @@ export function Shell({
             </p>
           </div>
           <div className="flex flex-wrap gap-5">
-            <Link href="/waitlist">Join the waitlist</Link>
+            <Link href="/waitlist">Interest form demo</Link>
             <Link href="/privacy">Privacy & safety</Link>
             <Link href="/guides">Charging guides</Link>
             <Link href="/faq">Help & FAQs</Link>

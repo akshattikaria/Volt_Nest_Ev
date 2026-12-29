@@ -139,6 +139,24 @@ export class DomainError extends Error {
     super(message);
   }
 }
+const historyLabels: Record<string, string> = {
+  accept: 'Host accepted the request',
+  reject: 'Host rejected the request',
+  cancel: 'Driver cancelled the reservation',
+  host_failure: 'Host reported a charger failure',
+  check_in: 'Driver checked in with the booking code',
+  start_session: 'Charging session started',
+  complete: 'Charging session completed',
+  no_show: 'Driver marked as a no-show',
+  dispute: 'Driver reported an issue',
+};
+/** Stored events keep their raw audit text; only the displayed wording changes. */
+export function historyLabel(event: string) {
+  const action = /^(\w+): \w+ \/ \w+$/.exec(event)?.[1];
+  if (action && Object.hasOwn(historyLabels, action)) return historyLabels[action];
+  const refund = /^Simulated refund: (\d+) paise$/.exec(event)?.[1];
+  return refund ? `Simulated refund of ${money(Number(refund))}` : event;
+}
 export function money(paise: number) {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',

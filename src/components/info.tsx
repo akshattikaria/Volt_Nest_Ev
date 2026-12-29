@@ -208,7 +208,7 @@ export function Privacy() {
     ],
     [
       'Your choices',
-      'You can edit account preferences, withdraw verified waitlist consent, export your account data, and submit an account-deletion request from account settings. Deletion requests are reviewed so necessary audit records and other people’s data are handled appropriately. Request status is visible to the account owner.',
+      'You can edit account preferences, withdraw verified interest-form consent, export your account data, and submit an account-deletion request from account settings. Deletion requests are reviewed so necessary audit records and other people’s data are handled appropriately. Request status is visible to the account owner.',
     ],
     [
       'Retention and contact',

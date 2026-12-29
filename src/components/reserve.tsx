@@ -172,10 +172,10 @@ function DemoReserve({
       {mode === 'supabase' ? (
         <div className="rounded-xl bg-amber-50 p-4 text-xs leading-5 text-amber-900">
           Reservations are disabled in this mode.{' '}
-          <Link className="underline" href="/waitlist">
-            Join the waitlist
-          </Link>{' '}
-          to explore the interest-form workflow.
+          <Link className="underline" href="/how-it-works">
+            See how the interactive demo works
+          </Link>
+          .
         </div>
       ) : user ? (
         <Button

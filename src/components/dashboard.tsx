@@ -53,7 +53,7 @@ function DemoDashboard({
               : kind === 'admin'
                 ? 'Marketplace overview'
                 : 'Your driver workspace'}{' '}
-            · {s.mode === 'demo' ? 'Demo' : 'Prelaunch'}
+            · {s.mode === 'demo' ? 'Demo' : 'Account backend'}
           </p>
           <h1 className="mt-3 text-3xl font-semibold">
             {kind === 'host'
@@ -325,7 +325,9 @@ function DemoAdmin({ snapshot: s }: { snapshot: Snapshot }) {
           </section>
           <div className="space-y-6">
             <section className="panel p-6">
-              <h2 className="mb-4 text-xl font-semibold">Waitlist · {s.waitlist.length} signups</h2>
+              <h2 className="mb-4 text-xl font-semibold">
+                Interest form · {s.waitlist.length} test entries
+              </h2>
               {s.waitlist.length ? (
                 s.waitlist.map((w) => (
                   <div key={w.id} className="border-t py-3 text-xs">
@@ -337,8 +339,8 @@ function DemoAdmin({ snapshot: s }: { snapshot: Snapshot }) {
                 ))
               ) : (
                 <p className="text-xs muted">
-                  No signups in this workspace yet. Join the waitlist in this browser to see test
-                  submissions.
+                  No entries in this workspace yet. Submit the interest form in this browser to see
+                  one here.
                 </p>
               )}
             </section>

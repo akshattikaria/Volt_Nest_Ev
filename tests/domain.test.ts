@@ -6,9 +6,23 @@ import {
   validateSlot,
   waitlistSchema,
   listingSchema,
+  historyLabel,
   money,
 } from '../src/lib/domain';
 import { demoListings } from '../src/lib/fixtures';
+describe('Activity trail wording', () => {
+  it('describes stored state transitions in plain language', () => {
+    expect(historyLabel('check_in: confirmed / checked_in')).toBe(
+      'Driver checked in with the booking code',
+    );
+    expect(historyLabel('complete: completed / completed')).toBe('Charging session completed');
+    expect(historyLabel('Simulated refund: 6000 paise')).toBe('Simulated refund of ₹60');
+  });
+  it('leaves readable and unknown events unchanged', () => {
+    for (const event of ['Unpaid slot hold expired', 'constructor: held / not_started'])
+      expect(historyLabel(event)).toBe(event);
+  });
+});
 describe('Discovery and technical compatibility', () => {
   it('searches neighbourhoods without case sensitivity', () =>
     expect(filterListings(demoListings, { q: 'BANDRA' }).map((l) => l.id)).toEqual([
