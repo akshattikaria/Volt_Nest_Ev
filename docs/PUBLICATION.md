@@ -1,6 +1,6 @@
 # Listing publication controls
 
-Hosts can pause a previously published charging space without editing its application. Administrators can suspend it with a reason, independently of the host's choice. This controls what the prelaunch website displays. It does not prove that a charger is safe, operational or physically available, and it does not open reservations or collect charging payments.
+Hosts can pause a previously published charging space without editing its application. Administrators can suspend it with a reason, independently of the host's choice. This controls which listings the Supabase runtime displays. It does not prove that a charger is safe, operational or physically available, and it does not open reservations or collect charging payments.
 
 ## Separate decisions
 

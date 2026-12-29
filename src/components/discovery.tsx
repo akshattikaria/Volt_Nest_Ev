@@ -246,7 +246,7 @@ export function Discovery({
               {demo && (
                 <Link
                   href="/how-it-works"
-                  className="ml-4 inline-block text-sm text-teal-800 underline underline-offset-4"
+                  className="mt-4 block w-fit text-sm text-teal-800 sm:ml-4 sm:mt-0 sm:inline-block underline underline-offset-4"
                 >
                   Driver-to-host walkthrough
                 </Link>

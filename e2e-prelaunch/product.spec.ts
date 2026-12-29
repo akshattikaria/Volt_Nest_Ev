@@ -78,7 +78,7 @@ test('navigation and privacy controls remain usable on mobile', async ({
     await page.getByRole('button', { name: 'Open navigation' }).click();
     await page
       .getByRole('navigation', { name: 'Mobile menu' })
-      .getByRole('link', { name: 'Join the waitlist' })
+      .getByRole('link', { name: 'Interest form demo' })
       .click();
     await expect(page).toHaveURL(/\/waitlist$/);
   }

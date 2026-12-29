@@ -20,6 +20,10 @@ Supabase operations use the caller's verified session with RLS and targeted RPCs
 
 A narrow server-only service client handles validated anonymous submissions and sanitized photo writes. Uploads reserve durable account/global count, bytes, rate, and concurrent-processing budgets before body reading or image decoding. Cleanup uses exclusive deletion claims and the Storage API. Request boundaries enforce origin and body limits.
 
+## Naming
+
+The project started as a startup idea, and some internal names still say so: the `prelaunch_*` database functions, the `waitlist` table and the `e2e-prelaunch` suite. In this codebase `prelaunch` means the Supabase account backend with bookings closed, and `waitlist` means the interest-form demo. Applied migrations are never edited, so the names stay stable.
+
 ## Tradeoffs
 
 - SQLite makes the fictional demo easy to run and gives each browser an isolated workspace. Its server files are disposable and tied to the host filesystem.

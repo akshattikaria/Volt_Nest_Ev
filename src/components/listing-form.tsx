@@ -248,7 +248,7 @@ function DemoListingForm({ listing, mode }: { listing?: Listing; mode: string })
             Review each reservation before confirming
           </label>
           <p className="col-span-full text-[11px] leading-6 muted">
-            The MVP repeats this daily schedule. Pausing a listing stops new reservations. Existing
+            The demo repeats this daily schedule. Pausing a listing stops new reservations. Existing
             reservations remain valid until explicitly cancelled with a refund.
           </p>
         </section>

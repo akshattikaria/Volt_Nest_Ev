@@ -1,8 +1,8 @@
 # Deploy the portfolio demo
 
-`render.yaml` prepares one Render Free Node service running the interactive portfolio simulator. It uses `APP_MODE=demo`, `PUBLIC_DEMO=true`, ads disabled, and a generated `SESSION_SECRET`. Driver and host personas share each visitor's isolated browser workspace. Administrator personas require private non-production development.
+`render.yaml` defines one Render Free Node service running the interactive portfolio simulator. It uses `APP_MODE=demo`, `PUBLIC_DEMO=true`, ads disabled, and a generated `SESSION_SECRET`. Driver and host personas share each visitor's isolated browser workspace. Administrator personas require private non-production development.
 
-The existing service address is https://voltnest-demo.onrender.com. The last recorded deployment was verified in preview mode on 16 November 2026. A configuration change or successful local build provides preparation evidence. Record the portfolio deployment's actual commit and public checks after deploying it.
+The service address is https://voltnest-demo.onrender.com. The commit it runs is recorded in [PROGRESS.md](PROGRESS.md). To check it yourself, compare the newest entry in the repository's GitHub **Deployments** list with `main`.
 
 ## Release procedure
 

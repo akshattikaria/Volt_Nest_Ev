@@ -6,7 +6,7 @@ A cloud workspace's localhost address refers to that workspace. Use its supporte
 
 ## Public hosting
 
-The existing Render address is https://voltnest-demo.onrender.com. The portfolio release configures an interactive demo for that service. Check [PROGRESS.md](PROGRESS.md) for the latest deployment evidence and [DEPLOYMENT.md](DEPLOYMENT.md) for release instructions.
+The existing Render address is https://voltnest-demo.onrender.com. It runs the interactive demo. Check [PROGRESS.md](PROGRESS.md) for the latest deployment evidence and [DEPLOYMENT.md](DEPLOYMENT.md) for release instructions.
 
 Render supplies a public HTTPS origin and an assigned port. `scripts/start-cloud-preview.sh` sets `APP_ORIGIN` from the supplied URL before starting Next.js. The generated `SESSION_SECRET` signs demo sessions. Public visitors can select driver or host at `/login`, then follow `/how-it-works`.
 

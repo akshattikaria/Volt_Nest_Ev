@@ -1,12 +1,12 @@
 # Booking and payment contract
 
-> Portfolio context. The current public demonstration uses `APP_MODE=demo`, synthetic chargers, and simulated money. The booking state machine below is its engineering contract. References to production prelaunch describe the separate Supabase runtime, where charging reservation and payment mutations are closed.
+VoltNest is a portfolio project. This document is the engineering contract for its booking simulator: what each state means, who may change it, and how money and time are kept consistent. Every charger is fictional and every payment is simulated.
 
-## Product model and release boundary
+## Scope
 
-VoltNest v2 is a **production prelaunch** product. Real reservations, charging payments and charging-session mutations remain disabled at both HTTP and database boundaries. Future drivers will pay hosts directly, and VoltNest will take no booking commission. This release collects no real charging payment or deposit and does not verify that an external payment occurred.
+The booking engine runs in `APP_MODE=demo`. The separate Supabase runtime demonstrates accounts, host applications and moderation. It rejects reservation, payment and charging-session writes at both the HTTP and database boundaries, so neither mode can take a real booking or real money.
 
-The existing booking engine is preserved as an explicitly selected fictional development simulator and as historical schema compatibility. The deposit/balance workflow below describes that simulator, not the current prelaunch user journey or a commitment to collect deposits at launch.
+The PostgreSQL schema keeps the original booking functions so their locking, constraints and migration behavior stay under test.
 
 ## Simulator pricing and historical records
 
@@ -14,7 +14,7 @@ The backend is the financial and booking authority. A reservation refers to a fi
 
 New simulator policies default to **0% commission**. For a fictional ₹200 booking with a 30% simulated deposit, the deposit is ₹60 and the remaining balance ₹140; the simulated host earning is ₹200 and platform commission ₹0. The deposit is part of the total, not an additional fee. Alternate deposit percentages remain supported for regression testing.
 
-Earlier MVP examples used 12% commission: ₹176 host earnings and ₹24 platform commission on ₹200. Those are **historical assumptions only**. Existing booking snapshots, receipts, ledger entries and earnings must retain their original values. The v2 migration changes prospective defaults and does not rewrite financial history.
+The first version used 12% commission: ₹176 host earnings and ₹24 platform commission on ₹200. Those are **historical assumptions only**. Existing booking snapshots, receipts, ledger entries and earnings must retain their original values. The v2 migration changes prospective defaults and does not rewrite financial history.
 
 ## Preserved simulator state machine
 
@@ -41,16 +41,14 @@ Listing changes and cancellation/refund records are committed together. Existing
 
 New balance payments must arrive strictly before the reserved interval's end. Payment during the interval is permitted for a late arrival, subject to the usual full-payment check-in rule; payment after that interval is rejected. Replaying an already-recorded payment after the deadline remains idempotent. A host cannot accept an elapsed manual request, but can still reject it with a full refund.
 
-Session transitions do not update from a browser flag alone. Only the owning host can check in, start and finish; only the booking's driver can simulate payment or cancel it. The driver receives the booking code and supplies it to the host. The upgraded production prelaunch does not expose a usable reservation or payment entry point merely because these historical simulator records exist.
+Session transitions do not update from a browser flag alone. Only the owning host can check in, start and finish; only the booking's driver can simulate payment or cancel it. The driver receives the booking code and supplies it to the host. The Supabase runtime exposes no reservation or payment entry point, even though its schema retains these simulator records.
 
 ## Time, concurrency and gateway boundaries
 
 The legacy SQL simulator requires the actual reserved interval for check-in, allowing configured early grace. Local demo arrival may bypass the clock only through an explicitly named simulation control. No-show cannot bypass the snapshotted grace period, which is also shown in prompts and errors. Disputes have no automated resolution or settlement flow and continue to block an active reserved interval until an operator handles them. A dispute about a completed session preserves `sessionStatus=completed` and never reacquires its former slot; completed sessions and their original earnings stay in historical reporting. Existing local SQLite files upgrade their overlap triggers transactionally, without rewriting financial history.
 
-Expiry is lazy and transactional: relevant simulator reads/mutations reconcile unpaid holds. No paid scheduled job or daily operator action is required for simulator booking correctness. Manual host requests do not auto-expire; a real reservation release needs a response deadline and operating procedures appropriate to direct-to-host payments.
+Expiry is lazy and transactional: relevant simulator reads/mutations reconcile unpaid holds. No paid scheduled job or daily operator action is required for simulator booking correctness. Manual host requests do not auto-expire; a real service would also need a response deadline.
 
 SQLite uses a write transaction and overlap triggers; independent-process tests exercise races. PostgreSQL locks relevant rows and uses an exclusion constraint over `[start,end)` intervals. Adjacent slots are allowed; overlapping active reservations are rejected. Direct application writes to financial tables are revoked in Supabase.
 
-The local gateway creates an HMAC-authenticated simulated event and verifies its signature, booking, amount and request key before confirming simulated payment. The SQL simulator is separately constrained to simulated records for engineering tests. Neither creates real funds, merchant settlements or payouts.
-
-A future direct-to-host reservation release must define host payment instructions, optional host attestations, cancellations, no-shows, access and incident support. It must not label an external payment as gateway-verified or reuse fictional deposit/refund records as proof that real money moved. Advertising revenue is separate from charging transactions and has no role in booking state transitions.
+The local gateway creates an HMAC-authenticated simulated event and verifies its signature, booking, amount and request key before confirming simulated payment. The SQL simulator is separately constrained to simulated records for engineering tests. Neither creates real funds, merchant settlements or payouts. Taking real bookings is outside this project's scope.

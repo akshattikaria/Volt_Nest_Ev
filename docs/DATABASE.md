@@ -51,15 +51,15 @@ Photo admission now reserves worst-case bytes and processing capacity in a servi
 
 Administrator review requests must carry both `expectedRevision` and `expectedSubmissionVersion` from the application shown to the reviewer. Every resubmission increments the submission version, including submissions without edits. Stale decisions return a conflict instead of approving different content. Apply migrations before deploying the new code in Supabase mode; old clients will need to refresh before reviewing. Preview mode requires no database.
 
-## Booking engine and prelaunch gate
+## Booking engine and closed write boundary
 
 The legacy simulator schema remains for regression testing and historical data. PostgreSQL's GiST exclusion constraint, row locks and transaction checks protect active `[start,end)` reservations against overlap. The simulator uses immutable policy snapshots, idempotency and append-only financial history. These foundations are not permission to accept real bookings.
 
-The v2 HTTP and SQL boundaries reject production booking, payment and charging-session mutations while prelaunch is active. Legacy unrestricted snapshot/availability access is restricted by the upgrade. The selected real-product model is direct payment to hosts; no real deposit, gateway settlement or external payment verification is implemented by this release. See [BOOKING.md](BOOKING.md) for the preserved simulation contract.
+The v2 HTTP and SQL boundaries reject booking, payment and charging-session mutations in Supabase mode while the `prelaunch` setting is on, which is the project's permanent configuration. Legacy unrestricted snapshot/availability access is restricted by the upgrade. The selected real-product model is direct payment to hosts; no real deposit, gateway settlement or external payment verification is implemented by this release. See [BOOKING.md](BOOKING.md) for the preserved simulation contract.
 
 ## Test and activation boundary
 
-`npm run test:db` uses a disposable local Docker PostgreSQL instance. The harness applies the original migration chain, executes the historical regression assertions inside a rollback transaction, then applies the additive v2 migration and exercises upgraded RLS/RPCs. Upgrade fixtures verify that historical nonzero-commission financial records remain unchanged. It also tests partial drafts, ownership, submission/review, MFA, private photos, saved chargers, privacy actions, lead privileges/rate limits and production prelaunch write guards.
+`npm run test:db` uses a disposable local Docker PostgreSQL instance. The harness applies the original migration chain, executes the historical regression assertions inside a rollback transaction, then applies the additive v2 migration and exercises upgraded RLS/RPCs. Upgrade fixtures verify that historical nonzero-commission financial records remain unchanged. It also tests partial drafts, ownership, submission/review, MFA, private photos, saved chargers, privacy actions, interest-form privileges/rate limits and the closed booking/payment write guards.
 
 These tests exercise real PostgreSQL roles, constraints and functions against a Supabase-shaped auth/storage harness. They do **not** test a hosted Supabase Auth server, actual email delivery, CAPTCHA dashboard configuration, or the Storage HTTP service. After secure configuration, verify those services with distinct owner, unrelated-user and MFA-administrator accounts before collecting real data. Keep `marketplace_settings.prelaunch=true` throughout that verification.
 

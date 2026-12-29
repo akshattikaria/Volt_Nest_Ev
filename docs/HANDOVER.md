@@ -22,11 +22,9 @@ Demo data is temporary. Host restarts and workspace expiry can reset it. Use fic
 
 - Source repository is https://github.com/akshattikaria/Volt_Nest_Ev.
 - Existing Render address is https://voltnest-demo.onrender.com.
-- Existing Render service is https://dashboard.render.com/web/srv-dbb6073l550s73cgbmhg.
-- Existing Blueprint is `exs-dbb5vsmi0phs73f34fu0`.
-- The last recorded public deployment was commit `0d9b836dc5ae30a380b90b449d546ecab0367c41`, deployment `dep-dbte80uc6qcc738v5aj0`, verified on 16 November 2026 in preview mode.
+- The public site runs the interactive demo. Its deployed commit and the latest checks are recorded in [PROGRESS.md](PROGRESS.md).
 
-The portfolio release prepares an interactive demo deployment. Its public deployment and reachability require fresh evidence. Render service automatic deployment is off. Blueprint Auto Sync can apply configuration changes independently, so inspect `render.yaml` before merging. See [DEPLOYMENT.md](DEPLOYMENT.md).
+Render service automatic deployment is off. Blueprint Auto Sync can apply configuration changes independently, so inspect `render.yaml` before merging. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Recovery regression history
 

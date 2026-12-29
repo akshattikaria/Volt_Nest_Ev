@@ -2,7 +2,7 @@
 
 > Portfolio context. The public simulator runs with advertising disabled. This guide documents the retained optional consent and advertising adapter for the separately configured Supabase runtime. The current project scope and setup live in the [README](../README.md).
 
-Default: `ADS_ENABLED=false`, `ADS_CMP_ENABLED=false`. Preview and demo never load an advertising provider. The product must remain useful with zero ad revenue.
+Default: `ADS_ENABLED=false`, `ADS_CMP_ENABLED=false`. Preview and demo never load an advertising provider. The adapter is retained as an example of consent gating and document isolation. It has never been activated.
 
 ## Prepared implementation
 
@@ -14,12 +14,12 @@ The visitor must first allow advertising controls. The implementation then loads
 
 **The small VoltNest preference control is not a certified CMP and is not represented as one.** You must configure Google Privacy & Messaging correctly, test signals for the audiences you serve, and follow the current publisher requirements before enabling the flags. Non-personalized ads can still use cookies for frequency capping and reporting.
 
-## Activation is future operator work
+## What activation would require
 
-1. Publish useful original content, accurate privacy/contact information, and complete the AdSense site/account review yourself. Approval and earnings are not guaranteed.
+1. Accurate privacy/contact information and a completed AdSense site/account review.
 2. Create the manual display units and configure Google's certified consent messaging for the regions served. Do not enable Auto Ads that would place banners in excluded flows.
 3. Enter publisher and slot identifiers securely in hosting configuration. Set the CMP flag only after that configuration has been verified.
 4. Recheck CSP against actual provider requests without broad wildcards or disabling security. Test consent reject/accept/withdraw, blockers, unfilled inventory and navigation into private screens.
-5. Only then enable advertising. No activation or account setup was performed by the coding release.
+5. Only then enable the flags. This project has no AdSense account and does not plan to activate one.
 
 Official references: https://support.google.com/adsense/answer/7299563 and https://support.google.com/adsense/answer/9007336 . Recheck current requirements at activation time.

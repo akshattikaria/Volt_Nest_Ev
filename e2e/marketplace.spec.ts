@@ -39,7 +39,7 @@ test('discovery, filters, accessible map and mobile navigation', async ({ page, 
     await page.getByRole('button', { name: 'Open navigation' }).click();
     await page
       .getByRole('navigation', { name: 'Mobile menu' })
-      .getByRole('link', { name: 'Join the waitlist' })
+      .getByRole('link', { name: 'Interest form demo' })
       .click();
     await expect(page).toHaveURL('/waitlist');
   }
@@ -77,6 +77,8 @@ test('complete deposit, balance, host check-in and session receipt', async ({ pa
       .getByText('₹200', { exact: true }),
   ).toBeVisible();
   await expect(page.getByText('commission', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Host session controls', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Charging session completed', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Transaction receipt' }).click();
   await expect(page.getByText('Simulated transaction receipt', { exact: true })).toBeVisible();
   await role(page, 'driver', bookingPath);
@@ -101,17 +103,17 @@ test('failed deposit, retry, cancellation and refund', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Booking cancelled' })).toBeVisible();
   await expect(page.getByText('Refunded: ₹60', { exact: true })).toBeVisible();
 });
-test('waitlist, admin restriction and listing moderation', async ({ page }) => {
+test('interest form, admin restriction and listing moderation', async ({ page }) => {
   await page.goto('/waitlist');
   await page.getByLabel('Email', { exact: true }).fill(`demo-${Date.now()}@example.com`);
   await page.getByLabel('Your city', { exact: true }).fill('Pune');
   await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Join the waitlist', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'You’re in good company.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Submit test entry', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Test entry recorded.' })).toBeVisible();
   await role(page, 'driver', '/admin');
   await expect(page.getByRole('heading', { name: 'Administrator access required.' })).toBeVisible();
   await role(page, 'administrator', '/admin');
-  await expect(page.getByRole('heading', { name: /Waitlist · 1 signups/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Interest form · 1 test entries/ })).toBeVisible();
   const row = page
     .locator('div.rounded-xl.border')
     .filter({ has: page.getByRole('link', { name: 'A new neighbourhood nest', exact: true }) });

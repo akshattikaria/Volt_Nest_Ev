@@ -2,14 +2,20 @@
 
 A full-stack EV-charging marketplace portfolio project built with Next.js, TypeScript, PostgreSQL/Supabase, and SQLite. Explore fictional charging locations, reserve a time slot, simulate payment, switch to the host role, and complete a charging session.
 
-The project began as a startup exploration and now serves as an engineering case study in booking correctness, database authorization, and reliable user workflows. All charging locations and transactions in the public demo are synthetic.
+**[Open the live demo](https://voltnest-demo.onrender.com/how-it-works)** · no sign-up needed
+
+> The demo runs on free hosting that sleeps when idle, so the first page can take up to a minute to load. After that it is quick. The recording below shows the whole journey in 20 seconds.
+
+![Recording: a driver reserves and pays for a slot, then the host checks them in, completes the session and opens the receipt](docs/screenshots/demo.gif)
+
+The project began as a startup idea and is now an engineering case study in booking correctness, database authorization, and reliable user workflows. All charging locations and transactions in the public demo are fictional.
 
 ## Explore the project
 
-- The interactive walkthrough lives at `/how-it-works`.
+- The interactive walkthrough lives at [`/how-it-works`](https://voltnest-demo.onrender.com/how-it-works).
 - Driver and host personas are available at `/login` in demo mode. Each browser receives an isolated workspace.
 - Administrator tools are available in private local development. The public demo supports driver and host roles.
-- The existing Render address is https://voltnest-demo.onrender.com. The portfolio deployment configuration is prepared. Check the release status in [verification](docs/PROGRESS.md) before treating that address as the updated demo.
+- The deployed version and the latest checks are recorded in [PROGRESS.md](docs/PROGRESS.md).
 
 ![Fictional charger discovery with city, vehicle, and connector filters](docs/screenshots/discovery.png)
 
@@ -98,9 +104,9 @@ npm run test:db
 npm run test:integration
 ```
 
-Release verification passed 211 unit tests, 463 PostgreSQL assertions, 40 distinct desktop/mobile demo and preview browser cases, and six actual Supabase service journeys. Detailed run boundaries and deployment status are recorded in [PROGRESS.md](docs/PROGRESS.md).
+The latest run passed 213 unit tests, 463 PostgreSQL assertions, and 40 desktop/mobile browser cases. Six further journeys run against a real local Supabase stack in GitHub Actions. [PROGRESS.md](docs/PROGRESS.md) records what was run, where, and what was not.
 
-Run browser suites sequentially because Next.js development uses a project lock. Database and Supabase integration suites require local Docker. Use a fresh `DEMO_DATA_DIR` for repeated simulator runs to keep within workspace limits. Installed Chromium can be selected with `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium`. Results and outstanding verification are recorded in [PROGRESS.md](docs/PROGRESS.md).
+Run browser suites sequentially because Next.js development uses a project lock. Database and Supabase integration suites require local Docker. Use a fresh `DEMO_DATA_DIR` for repeated simulator runs to keep within workspace limits. Installed Chromium can be selected with `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium`.
 
 ## Scope and evidence
 

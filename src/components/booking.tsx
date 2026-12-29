@@ -13,7 +13,15 @@ import {
   ShieldCheck,
   Zap,
 } from 'lucide-react';
-import { Booking, Listing, Snapshot, dateLabel, money, refundAmount } from '@/lib/domain';
+import {
+  Booking,
+  Listing,
+  Snapshot,
+  dateLabel,
+  historyLabel,
+  money,
+  refundAmount,
+} from '@/lib/domain';
 import { ActionButton, Feedback, useMutation } from './actions';
 import { Button } from './ui/button';
 export function Checkout({ booking: b, listing: l }: { booking: Booking; listing: Listing }) {
@@ -369,7 +377,7 @@ export function BookingDetail({
               </Link>
             )}
           </section>
-          {host && (
+          {host && ['held', 'pending_approval', 'confirmed'].includes(b.status) && (
             <section className="panel no-print p-6">
               <p className="eyebrow mb-3">Host session controls</p>
               {b.status === 'pending_approval' && (
@@ -466,7 +474,7 @@ export function BookingDetail({
                   <li key={h.id} className="flex gap-3 text-xs">
                     <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-teal-600" />
                     <div>
-                      <p>{h.event}</p>
+                      <p>{historyLabel(h.event)}</p>
                       <p className="mt-1 text-[10px] muted">{dateLabel(h.createdAt)}</p>
                     </div>
                   </li>

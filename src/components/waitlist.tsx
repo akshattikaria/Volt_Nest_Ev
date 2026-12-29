@@ -21,20 +21,21 @@ export function WaitlistForm({
   return (
     <div className="page grid max-w-5xl items-center gap-12 py-12 md:grid-cols-2">
       <div>
-        <span className="eyebrow">Small spaces. Big possibilities.</span>
+        <span className="eyebrow">Portfolio feature demo</span>
         <h1 className="my-5 text-4xl font-semibold leading-tight">
-          Be part of the
+          A consent form,
           <br />
-          <span className="text-teal-700">next good thing.</span>
+          <span className="text-teal-700">built end to end.</span>
         </h1>
         <p className="text-sm leading-7 muted">
-          Explore the marketplace interest form as a driver, a host, or both. Use fictional details
-          when trying the portfolio demo.
+          VoltNest is an engineering project, so there is no product to sign up for. This form shows
+          shared browser and server validation, recorded consent, rate limits and quiet handling of
+          duplicate entries.
         </p>
         <div className="mt-8 rounded-2xl bg-[#eaf0df] p-5 text-xs leading-6 text-teal-900">
           <Leaf size={22} className="mb-3" />
           {mode === 'demo'
-            ? 'This is a fictional demonstration. Submissions are isolated test data and no launch emails are sent.'
+            ? 'The sample details are fictional. Test entries stay in your temporary demo workspace, and no emails are sent.'
             : 'This portfolio project demonstrates consent, validation and account privacy controls. Submissions create no charging reservation.'}
         </div>
       </div>
@@ -53,11 +54,11 @@ export function WaitlistForm({
         ) : done ? (
           <div className="py-8 text-center">
             <CheckCircle2 size={42} className="mx-auto mb-5 text-teal-700" />
-            <h2 className="text-2xl font-semibold">You’re in good company.</h2>
+            <h2 className="text-2xl font-semibold">Test entry recorded.</h2>
             <p className="my-4 text-sm leading-6 muted">
               {mode === 'demo'
-                ? 'Your test submission is saved in the demo. No real launch emails will be sent.'
-                : 'Your interest is recorded. Thank you for helping us shape VoltNest.'}
+                ? 'It passed validation and is stored only in your temporary demo workspace. No email is sent.'
+                : 'Your entry passed verification and its consent is recorded for this demonstration.'}
             </p>
             <Button asChild variant="outline">
               <Link href="/explore">
@@ -88,14 +89,14 @@ export function WaitlistForm({
               const result = await m.run(
                 'waitlist',
                 { ...v.data, captchaToken },
-                'Your interest is recorded',
+                'Test entry recorded',
               );
               if (result) setDone(true);
               setCaptchaToken('');
               setAttempt((v) => v + 1);
             }}
           >
-            <h2 className="mb-5 text-2xl font-semibold">A place on the list.</h2>
+            <h2 className="mb-5 text-2xl font-semibold">Try the interest form.</h2>
             <label className="block">
               Email
               <input
@@ -103,7 +104,8 @@ export function WaitlistForm({
                 type="email"
                 required
                 maxLength={254}
-                autoComplete="email"
+                autoComplete={mode === 'demo' ? 'off' : 'email'}
+                defaultValue={mode === 'demo' ? 'asha.driver@example.com' : undefined}
                 className="mt-2"
                 placeholder="you@example.com"
               />
@@ -115,6 +117,7 @@ export function WaitlistForm({
                 required
                 minLength={2}
                 maxLength={80}
+                defaultValue={mode === 'demo' ? 'Pune' : undefined}
                 className="mt-2"
                 placeholder="e.g. Pune"
               />
@@ -151,17 +154,17 @@ export function WaitlistForm({
             </label>
             {mode === 'supabase' && <Captcha key={attempt} onToken={setCaptchaToken} />}
             <Button className="w-full" disabled={m.busy}>
-              Join the waitlist <ArrowRight size={16} />
+              Submit test entry <ArrowRight size={16} />
             </Button>
             <Feedback error={error || m.error} />
             <p className="text-[10px] leading-5 muted">
-              No spam, no payment, no commitment. Duplicate emails are handled quietly.{' '}
+              Duplicate emails are handled quietly.{' '}
               <Link href="/privacy" className="underline">
                 Privacy information
               </Link>
               .{' '}
               {mode === 'demo'
-                ? 'Demo submissions are test data and will not receive launch emails.'
+                ? 'Please keep to fictional details.'
                 : 'You can withdraw consent from account settings after verifying the same email address.'}
             </p>
           </form>
