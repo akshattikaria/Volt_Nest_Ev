@@ -20,10 +20,10 @@ Run on macOS with Node 24.19.0, against the source in the pull request that upda
 | TypeScript, ESLint, demo build       | Passed                                                                                                   |
 | Vitest                               | 213 passed in 21 files                                                                                   |
 | PostgreSQL suite                     | 463 assertions passed on a disposable local PostgreSQL 17, using the same SQL files as `npm run test:db` |
-| Simulator browser suite              | 24 passed (desktop and mobile)                                                                           |
+| Simulator browser suite              | 26 passed (desktop and mobile)                                                                           |
 | Read-only preview browser suite      | 16 passed (desktop and mobile)                                                                           |
 | Full journey on the production build | Passed on desktop and mobile, with no page errors, failed requests or sideways scrolling                 |
-| Full journey on the live site        | Passed on desktop and mobile, on the deployed version described below                                    |
+| Full journey on the live site        | Passed on desktop and mobile, on commit `319e209`, before this release                                   |
 | `npm audit`                          | 0 known vulnerabilities after updating dependencies                                                      |
 | Supabase integration suite           | Not run on this machine because it needs Docker. GitHub Actions runs it on every pull request            |
 
@@ -38,7 +38,11 @@ The full journey is: reserve as a driver, pay the deposit and balance, switch to
 
 ## Deployment
 
-The live site runs commit `319e2099474aa102d60b17c84157bff2ff34ab61`, deployed on 1 December 2026. This comes from the repository's GitHub deployment record, which Render marked successful. On 30 December the site's readiness endpoint returned `status=ready` and `mode=demo`. The changes listed above are not live until they are merged and deployed.
+The live site runs commit `af3f5138b9ee66d3ea23e34adca0f66ea21a39bb`, deployed on 30 December 2026 (India time) and confirmed in Render. All three GitHub Actions jobs passed on the merged source, including six Supabase journeys.
+
+On the live site, the full journey passed on mobile and the public-demo verifier passed. The desktop journey passed in two of four runs. In the others, a click on **Continue as driver** in the first fraction of a second after the login page appeared was lost, because the button was visible before it could respond. Waiting two seconds before clicking worked every time.
+
+The fix keeps the login buttons disabled until they can respond. A regression test with slowed scripts fails on the earlier code and passes with the fix, on desktop and mobile. The fix is not live until the pull request that added this paragraph is merged and deployed.
 
 ## Earlier results: 1 December 2026
 

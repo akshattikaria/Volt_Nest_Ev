@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SiteLink as Link } from '@/components/site-link';
 import { ArrowRight, Car, Leaf, PlugZap, ShieldCheck } from 'lucide-react';
@@ -7,6 +7,7 @@ import { Button } from './ui/button';
 import { api, Feedback } from './actions';
 import { Captcha } from './captcha';
 import { safeDestination } from '@/lib/prelaunch';
+const subscribe = () => () => {};
 export function AuthForm({
   mode,
   register = false,
@@ -29,6 +30,13 @@ export function AuthForm({
     [message, setMessage] = useState(''),
     [captchaToken, setCaptchaToken] = useState(''),
     [captchaAttempt, setCaptchaAttempt] = useState(0);
+  // Server-rendered buttons are visible before they respond. Keep them disabled until then,
+  // so an early click is not silently lost.
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const next = params.get('next');
   const destination = safeDestination(next);
   async function demo(role: string) {
@@ -117,7 +125,7 @@ export function AuthForm({
                 return (
                   <button
                     key={String(role)}
-                    disabled={busy}
+                    disabled={busy || !ready}
                     onClick={() => void demo(String(role))}
                     className="flex w-full items-center gap-4 rounded-xl border border-stone-200 p-4 text-left transition hover:border-teal-700 hover:bg-teal-50/40 disabled:opacity-50"
                   >
@@ -207,7 +215,7 @@ export function AuthForm({
               </label>
             )}
             {intent !== 'reset' && <Captcha key={captchaAttempt} onToken={setCaptchaToken} />}
-            <Button disabled={busy} className="w-full">
+            <Button disabled={busy || !ready} className="w-full">
               {intent === 'recover'
                 ? 'Send recovery link'
                 : intent === 'reset'
